@@ -5,7 +5,7 @@
 // The pages read this file when they load, and scripts/site/build-site.mjs reads it when it builds them.
 // Keep it valid JSON inside the braces (double quotes, no trailing commas).
 window.SITE_CONFIG = {
-  "youtubeId": "",
+  "youtubeId": "_sQp6GE8zxA",
   "repoUrl": "https://github.com/Just01D/pre-toggled",
   "siteUrl": "https://just01d.github.io/pre-toggled/",
   "branch": "main",

@@ -105,4 +105,4 @@ MIT licence · built for Toggle Wars (WeMakeDevs × Flagsmith)
 [explorer]: https://just01d.github.io/pre-toggled/explorer.html
 [slides]: https://just01d.github.io/pre-toggled/visuals/index.html
 [verify]: https://just01d.github.io/pre-toggled/#verify
-[video]: https://just01d.github.io/pre-toggled/#video
+[video]: https://youtu.be/_sQp6GE8zxA
