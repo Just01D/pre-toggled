@@ -1,0 +1,38 @@
+# Pre-Toggled .gitignore (proposed 29 Nov 2026; copy to .gitignore before `git add`)
+#
+# runs/ is NOT ignored: PREREG.md promises every session's step log, and README's recount reads them.
+
+# Dependencies (npm install recreates them)
+node_modules/
+
+# Secrets. A pattern with no slash matches at any depth, so ".env" also covers flagsmith/.env.
+.env
+.env.*
+!.env.example
+
+# Private working notes, video renders (up to 93 MB each) and the Chrome profile
+# that holds the Flagsmith dashboard sign-in. Anchored to the repo root.
+/pitch/
+.chrome-profile/
+
+# Stray logs. The run console logs in runs/ are part of the record and ARE published.
+*.log
+!runs/*.log
+
+# Local tool settings
+.claude/
+.vscode/
+.idea/
+
+# Playwright and OS clutter
+test-results/
+playwright-report/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+
+# Test scaffolding and its outputs stay local
+scripts/dryrun.mjs
+runs/dryrun_*
+**/_debug/

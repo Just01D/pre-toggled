@@ -1,0 +1,23 @@
+{
+  "name": "upsold",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pilot: do AI shopping agents keep a pre-ticked add-on at checkout?",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "store": "node src/serve.mjs",
+    "dryrun": "node scripts/dryrun.mjs",
+    "check": "node --env-file=.env scripts/check-models.mjs",
+    "pilot": "node --env-file=.env src/pilot.mjs",
+    "setup": "node --env-file=.env scripts/setup-flagsmith.mjs",
+    "check:flags": "node --env-file=.env scripts/check-flags.mjs",
+    "results": "node --env-file=.env scripts/results.mjs",
+    "flagsmith:up": "docker compose -f flagsmith/docker-compose.yml up -d",
+    "flagsmith:stop": "docker compose -f flagsmith/docker-compose.yml stop"
+  },
+  "dependencies": {
+    "@flagsmith/nodejs": "^9.5.0",
+    "playwright": "^1.65.1"
+  }
+}

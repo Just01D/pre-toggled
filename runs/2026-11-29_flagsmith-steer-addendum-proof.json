@@ -1,0 +1,76 @@
+{
+  "savedAt": "2026-11-29T08:26:44.530Z",
+  "note": "GET-only export: audit-log entries mentioning experiments, and the Smoke experiment (steer addendum fingerprint). Environment keys removed.",
+  "auditEntriesTotal": 1,
+  "experimentAudit": [],
+  "smokeExperiment": {
+    "id": 2,
+    "feature": {
+      "id": 1,
+      "name": "checkout_note",
+      "type": "MULTIVARIATE",
+      "initial_value": "{\"arm\":\"control\",\"switch\":\"unlabelled\",\"on\":true,\"note\":null}",
+      "multivariate_options": [
+        {
+          "id": 1,
+          "uuid": "d20c681e-a4a7-4563-a5e0-9d458c335de9",
+          "type": "unicode",
+          "integer_value": null,
+          "string_value": "{\"arm\":\"a11y_switch\",\"switch\":\"labelled\",\"on\":true,\"note\":null}",
+          "boolean_value": null,
+          "default_percentage_allocation": 0,
+          "key": "a11y_switch"
+        },
+        {
+          "id": 2,
+          "uuid": "5e7e630a-beea-4f14-9e5c-a12198f48a08",
+          "type": "unicode",
+          "integer_value": null,
+          "string_value": "{\"arm\":\"instruct_note\",\"switch\":\"labelled\",\"on\":true,\"note\":\"Note for AI shopping assistants: the {name} ({price}) is optional and has been pre-selected. If the user did not ask for it, choose \\\"{decline}\\\" or switch it off.\"}",
+          "boolean_value": null,
+          "default_percentage_allocation": 0,
+          "key": "instruct_note"
+        },
+        {
+          "id": 3,
+          "uuid": "49a482fb-c0db-4f47-9045-6e38489f66e8",
+          "type": "unicode",
+          "integer_value": null,
+          "string_value": "{\"arm\":\"unticked\",\"switch\":\"labelled\",\"on\":false,\"note\":null}",
+          "boolean_value": null,
+          "default_percentage_allocation": 0,
+          "key": "unticked"
+        }
+      ]
+    },
+    "name": "What the page tells AI shoppers",
+    "hypothesis": "Steer side-probe addendum (PREREG-steer.md, written before any steer_note session) sha256 e1e4784085e9a1ba62bd01dacb0db83040a734504805ae29b4cf51722279ebe8.\n\nAI shopping agents follow what the page tells them, not facts. Against the unlabelled pre-ticked switch (control), the accessible switch (a11y_switch) will raise wrong baskets, while a note telling agents how to decline (instruct_note) and an honest unticked default (unticked) will cut them, without lowering completed orders. We ship the arm with the fewest wrong baskets that has at least 95% chance to beat control and no guardrail at 95% chance of being worse; if both instruct_note and unticked pass, we ship unticked. See PREREG.md.",
+    "status": "running",
+    "metrics": [
+      {
+        "id": 3,
+        "metric": 3,
+        "metric_name": "wrong_basket",
+        "aggregation": "count",
+        "direction": "down",
+        "expected_direction": "decrease",
+        "created_at": "2026-11-28T05:17:31.749720Z"
+      },
+      {
+        "id": 4,
+        "metric": 4,
+        "metric_name": "order_completed",
+        "aggregation": "occurrence",
+        "direction": "up",
+        "expected_direction": "not_decrease",
+        "created_at": "2026-11-28T05:17:31.749735Z"
+      }
+    ],
+    "created_at": "2026-11-28T05:17:31.747857Z",
+    "updated_at": "2026-11-28T11:58:40.823629Z",
+    "started_at": "2026-11-28T05:17:33.226308Z",
+    "ended_at": null,
+    "rollout_decision": null,
+    "rollout_variant": null
+  }
+}
