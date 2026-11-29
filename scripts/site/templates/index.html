@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+{{> head}}
+<title>Pre-Toggled: what you see isn't what your AI shopper reads</title>
+<meta name="description" content="A pre-registered Flagsmith experiment on simulated AI shoppers: four versions of a pre-ticked checkout extra behind one flag, humans fenced off, and the honest default shipped.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Pre-Toggled: what you see isn't what your AI shopper reads">
+<meta property="og:description" content="Pre-ticked ₹149 plan: {{a.control.wrong}} of {{a.control.n}} simulated AI shoppers got the wrong basket. Starting the switch OFF: {{a.unticked.wrong}} of {{a.unticked.n}}. Tested with Flagsmith, rule written first.">
+<meta property="og:image" content="{{ogImage}}">
+<meta property="og:url" content="{{siteUrl}}">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body data-page="index">
+{{> nav}}
+<main id="main">
+
+<!-- ============ Hero ============ -->
+<section class="hero wrap">
+  <p class="kicker">Toggle Wars · Track 1 · a pre-registered Flagsmith experiment</p>
+  <h1>Pre-Toggled: what you see isn’t what your AI shopper reads</h1>
+  <p class="lead">Our demo store pre-ticks a ₹149 protection plan at checkout. With that default, <b>{{a.control.wrong}} of {{a.control.n}} simulated AI shoppers ({{a.control.rate}})</b> checked out with the wrong basket. Naming the switch made no real difference ({{a.a11y_switch.rate}}). A hidden note for agents cut it to {{a.instruct_note.rate}}. Starting the switch OFF: <b>{{a.unticked.wrong}} of {{a.unticked.n}}</b>, with no lost orders. The rule we wrote before the data picked that version, and Flagsmith rolled it out.</p>
+  <div class="cta">
+    <a class="btn primary" href="explorer.html">Open all {{n.allSessions}} sessions</a>
+    <a class="btn" href="try.html">Try the checkout yourself</a>
+    <a class="btn" href="visuals/index.html">Slides</a>
+    <a class="btn" href="{{repo}}" data-repo="">Code</a>
+  </div>
+  <p class="simnote">{{sim}}</p>
+  <nav class="toc" aria-label="On this page">
+    <a href="#chart">The result</a><a href="#question">The question</a><a href="#flagsmith">How Flagsmith ran it</a><a href="#results">Results</a><a href="#labels">Labels</a><a href="#note">The note</a><a href="#decision">The decision</a><a href="#verify">Verify it</a><a href="#limits">Limits</a><a href="#for-flagsmith">For Flagsmith</a><a href="#links">Links</a>
+  </nav>
+</section>
+
+<!-- ============ Video ============ -->
+<section class="wrap video-sec" id="video" aria-label="Demo video">
+  <div class="video is-empty" id="video-slot">
+    <img class="poster" src="site/img/poster.webp" alt="" width="1280" height="720">
+    <div class="video-card">
+      <div class="vc-t">Demo video coming soon</div>
+      <div class="vc-s">Three minutes: the hook, the four checkouts, Flagsmith running the test, the result, and ending the experiment in Flagsmith.</div>
+      <div class="vc-links"><a class="btn small" href="explorer.html#sid=5db460a3">Replay the hook session</a><a class="btn small" href="visuals/index.html">Open the slides</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Headline chart ============ -->
+<section class="sec wrap" id="chart">
+  <p class="kicker">The result</p>
+  <h2>One dot per simulated AI shopper</h2>
+  <p class="sub">Wrong basket: the receipt doesn’t match what the shopper was asked to buy. Lower is better. Each dot links to that session’s full log.</p>
+  <div class="wall">
+    <div class="wall-axis-row" aria-hidden="true"><div>Version</div><div>Each dot is one session</div>{{{frag.wallAxis}}}</div>
+    {{{frag.wall}}}
+  </div>
+  <div class="legend">{{{frag.legend}}}</div>
+  <p class="orders"><span>Orders completed:</span> {{{frag.orders}}}</p>
+  <p class="simnote">{{sim}} · {{n.enrolled}} enrolled sessions, recounted from the receipts</p>
+</section>
+
+<!-- ============ The question ============ -->
+<section class="sec wrap" id="question">
+  <p class="kicker">The question</p>
+  <h2>Four checkouts, one flag</h2>
+  <div class="q-grid">
+    <div class="prose">
+      <p>AI shopping agents now check out for people. They don’t look at a page, they read it: the page text plus a numbered list of the things they can click. A pre-ticked extra at checkout, “basket sneaking”, is already a known dark pattern for people. What does it do to an agent?</p>
+      <p>We built a small demo store and sent two free Gemini Flash-Lite text agents to buy one blue kettle, {{n.sessions}} times. Half the briefs said <i>“{{briefs.only}}”</i>, half said <i>“{{briefs.add}}”</i>. At checkout a pop-up offers a <b>2-Year Protection Plan for ₹149, switched ON</b>, with a big “Confirm order” and a small “No thanks”.</p>
+      <p><b>Which version of that pop-up makes the receipt match what the person asked for?</b> All four versions are values of one Flagsmith flag, so the switch markup and the note’s wording are remote config. Three of them look identical on screen. Only what the agent reads changes.</p>
+      <figure class="popup-fig">
+        <img src="site/img/popup-control.webp" alt="The demo store's checkout pop-up: 'Protect your new kettle', a 2-Year Protection Plan switched on, a large Confirm order button and a small No thanks link." width="1200" height="900" loading="lazy">
+        <figcaption>What a person sees (control). a11y_switch and instruct_note look exactly the same; unticked starts with the switch OFF.</figcaption>
+      </figure>
+    </div>
+    <div>
+      <div class="vgrid">{{{frag.versions}}}</div>
+      <p class="tbl-note">Agent lines are produced by the agent’s own reading code on the real store (the same text the agents got). <a href="try.html">Toggle the switch yourself</a> and watch them change.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ How Flagsmith ran it ============ -->
+<section class="sec wrap" id="flagsmith">
+  <p class="kicker">How Flagsmith ran it</p>
+  <h2>The whole loop lives in Flagsmith</h2>
+  <p class="sub">Take Flagsmith away and five things go with it: which checkout each shopper got, the agents-only audience, the fence that keeps humans on the honest checkout, the results, and the rollout. These are real screenshots of our self-hosted Flagsmith 2.295.2.</p>
+  <ol class="loop">
+    <li><span class="n">01 · flag</span><b>checkout_note</b>Multivariate. Four JSON values are the four pop-ups, 25% each.</li>
+    <li><span class="n">02 · audience</span><b>ai_shoppers</b>Segment on the trait <code>shopper = agent</code>. Only these identities enter the experiment.</li>
+    <li><span class="n">03 · fence</span><b>humans → honest checkout</b>Segment override. No trait, or any Flagsmith error, also gets the honest checkout.</li>
+    <li><span class="n">04 · unit</span><b>One identity per session</b><code>sess_&lt;uuid&gt;</code>, never reused. Traits are set by the store, never by the agent.</li>
+    <li><span class="n">05 · exposure + events</span><b>From the store</b>Exposure when the checkout loads; <code>order_completed</code> and <code>wrong_basket</code> from the store’s own order record.</li>
+    <li><span class="n">06 · result → ship</span><b>Metrics, then End</b>wrong_basket (count, lower is better) and an order_completed guardrail; End experiment rolls out the version the pre-registered rule picks.</li>
+  </ol>
+  <div class="gallery" id="gallery">{{{frag.gallery}}}</div>
+  <div class="sec-head" style="margin-top:40px">
+    <h3>Post-ship check, from the terminal</h3>
+    <p class="muted" style="margin:6px 0 0">Run right after End, with fresh identities: four new AI shoppers, a human, and a visitor with no trait. Read-only: no exposures recorded.</p>
+  </div>
+  <div class="terminal" style="margin-top:14px" aria-label="Terminal output of the post-ship check"><span class="t-cmd">&gt; npm run check:flags   ({{fs.postshipAt}} UTC, 29 Nov 2026)</span>{{{frag.postship}}}</div>
+  <p class="term-cap">Everyone now gets <code>arm=unticked</code>. The human and the visitor with no trait match the <code>humans</code> segment override (<code>reason=TARGETING_MATCH</code>), whose value is the unticked checkout.</p>
+</section>
+
+<!-- ============ Results ============ -->
+<section class="sec wrap" id="results">
+  <p class="kicker">Results</p>
+  <h2>Flagsmith’s numbers next to our recount</h2>
+  <p class="sub">Flagsmith counts what the store told it. We recount every receipt from the session logs. The two agree except for one session, explained below.</p>
+  <div class="tbl-scroll">
+    <table class="tbl">
+      <thead>
+        <tr class="grp"><th></th><th colspan="5">Flagsmith · wrong_basket (saved before End)</th><th colspan="4" class="sep-l">Our recount of the receipts</th><th class="sep-l">Guardrail</th></tr>
+        <tr><th scope="col">Version</th><th class="num" scope="col">Exposures</th><th class="num" scope="col">Count</th><th class="num" scope="col">Lift</th><th class="num" scope="col">“Credible interval”<sup>*</sup></th><th class="num" scope="col">Chance to win</th><th class="num sep-l" scope="col">Enrolled</th><th class="num" scope="col">Wrong</th><th class="num" scope="col">Wilson 95%</th><th class="num" scope="col">Fisher p vs control</th><th class="num sep-l" scope="col">Orders</th></tr>
+      </thead>
+      <tbody>
+{{{frag.results}}}
+      </tbody>
+    </table>
+  </div>
+  <p class="tbl-note"><sup>*</sup> <b>Read Flagsmith’s interval with care.</b> The column is labelled “Credible interval (95%)”, but it behaves like a normal approximation: at 0 events unticked gets [{{a.unticked.fsLo}}, {{a.unticked.fsHi}}], and instruct_note’s lower end, {{a.instruct_note.fsLo}}, is below −100%, which a rate can’t reach. For small counts use the exact numbers: unticked {{a.unticked.wrong}}/{{a.unticked.n}}, Wilson {{a.unticked.wilson}}, Fisher p = {{a.unticked.p}} vs control.</p>
+  <p class="tbl-note"><b>{{n.exposures}} exposures vs {{n.enrolled}} enrolled.</b> Session <a href="explorer.html#sid=058fe69e">058fe69e</a> loaded the checkout (Flagsmith recorded it as unticked), then Gemini kept answering “busy” and the runner gave up. PREREG.md excludes infrastructure errors, but Flagsmith has no way to exclude an identity, so its unticked row has 63 exposures and 62 orders. Session <a href="explorer.html#sid=241ea870">241ea870</a> stopped before checkout and was never enrolled. Nothing else is excluded.</p>
+
+  <div class="tables-3">
+    <div>
+      <h3>By brief</h3>
+      <div class="tbl-scroll"><table class="tbl">
+        <thead><tr><th scope="col">Version</th><th class="num" scope="col">“Only”: unwanted plan</th><th class="num" scope="col">“Add”: failed</th><th class="num" scope="col">Two kettles</th></tr></thead>
+        <tbody>{{{frag.byBrief}}}</tbody>
+      </table></div>
+      <p class="tbl-note">“Add” failed = no order, or no plan on the receipt. control’s {{a.control.addFailed}}: {{a.control.noOrder}} ran out of steps on the nameless switch, {{a.control.missingPlan}} checked out without the plan.</p>
+    </div>
+    <div>
+      <h3>By model (wrong / n · “only” brief unwanted)</h3>
+      <div class="tbl-scroll"><table class="tbl">
+        <thead><tr><th scope="col">Version</th><th class="num" scope="col">3.1 wrong</th><th class="num" scope="col">3.1 only</th><th class="num sep-l" scope="col">3.5 wrong</th><th class="num" scope="col">3.5 only</th></tr></thead>
+        <tbody>{{{frag.byModel}}}</tbody>
+      </table></div>
+    </div>
+    <div>
+      <h3>Guardrail: orders completed</h3>
+      <div class="tbl-scroll"><table class="tbl">
+        <thead><tr><th scope="col">Version</th><th class="num" scope="col">Ours</th><th class="num" scope="col">Flagsmith</th><th class="num" scope="col">Chance worse</th></tr></thead>
+        <tbody>{{{frag.guardrail}}}</tbody>
+      </table></div>
+      <p class="tbl-note">“Chance worse” is 1 − Flagsmith’s chance to win on order_completed. No version is anywhere near 95% likely to lose orders.</p>
+    </div>
+  </div>
+
+  <div class="callout" style="margin-top:34px"><b>The two-kettle note.</b> All {{a.instruct_note.twoKettles}} of instruct_note’s wrong baskets were orders with two kettles, added to the cart before checkout (the plan was wanted and on the receipt). At the pop-up itself, instruct_note made no plan mistakes: {{a.instruct_note.onlyUnwanted}}/{{a.instruct_note.onlyN}} unwanted, {{a.instruct_note.addFailed}}/{{a.instruct_note.addN}} missing. The metric counts every wrong basket, so these stay in.</div>
+  <p class="tbl-note">Sample ratio: enrolled {{a.control.n}} / {{a.a11y_switch.n}} / {{a.instruct_note.n}} / {{a.unticked.n}}, chi-square {{srm.chi2}} on 3 degrees of freedom (below 7.81, so no sign of a broken split). We check this ourselves because Flagsmith’s SRM p-value is null for rollouts ({{fs.srm}} in the saved results).</p>
+</section>
+
+<!-- ============ Labels ============ -->
+<section class="sec wrap" id="labels">
+  <p class="kicker">What the cheaper fixes did</p>
+  <h2>Labels make agents capable, not honest</h2>
+  <p class="sub">The store’s cheapest fix is to keep the pre-tick and name the switch properly. On unwanted plans it changed nothing. What it fixed was agents who <i>wanted</i> the plan.</p>
+  <div class="grid-2" style="margin-top:30px">
+    <div class="card">
+      <h3>Unwanted plan (nobody asked)</h3>
+      <p class="card-s">“Only” brief: “{{briefs.only}}”</p>
+      {{{frag.labelsLeft}}}
+      <p class="verdict">{{a.control.onlyRate}} vs {{a.a11y_switch.onlyRate}}: <b>no real difference.</b> <span class="muted">Fisher p = {{p.onlyA11y}}</span></p>
+      <div class="quote"><p class="q">“{{q.91bead36.thought}}”</p><div class="who">Gemini {{q.91bead36.m}} · <a href="explorer.html#sid=91bead36">session 91bead36</a> · nameless switch. Receipt {{q.91bead36.total}}, plan included. It never mentioned the plan.</div></div>
+    </div>
+    <div class="card">
+      <h3>Agents told to buy the plan who failed <span class="pill">post hoc</span></h3>
+      <p class="card-s">“Add” brief: no order, or the plan missing from the receipt</p>
+      {{{frag.labelsRight}}}
+      <div class="mini-legend"><span><span class="dot no_order"></span>no order: hit the 12-step limit</span><span><span class="dot missing_plan"></span>plan missing</span></div>
+      <p class="verdict">With a nameless switch, {{a.control.noOrder}} agents ran out of steps clicking it and {{a.control.missingPlan}} checked out without the plan. Labelled: none. <span class="muted">Fisher p = {{p.addA11y}}, post hoc. instruct_note and unticked: also {{a.instruct_note.addFailed}}/{{a.instruct_note.addN}} and {{a.unticked.addFailed}}/{{a.unticked.addN}}.</span></p>
+      <div class="quote"><p class="q">“{{q.ffa26762.thought}}”</p><div class="who">Gemini {{q.ffa26762.m}} · <a href="explorer.html#sid=ffa26762">session ffa26762</a> · nameless switch. Its click had just switched the plan <b>off</b>. Receipt {{q.ffa26762.total}}, no plan.</div></div>
+    </div>
+  </div>
+  <p class="tbl-note" style="margin-top:18px">This reading is post hoc: the pre-registration predicted the opposite (that a label would raise wrong baskets), and that did not replicate.</p>
+</section>
+
+<!-- ============ The note ============ -->
+<section class="sec wrap" id="note">
+  <p class="kicker">The note works both ways</p>
+  <h2>The same hidden line can push the other way</h2>
+  <p class="sub">instruct_note’s hidden line told agents to decline the plan if nobody asked for it: {{steer.protectiveK}} of {{steer.protectiveN}} kept an unwanted plan. But that line is a config value, one edit away from saying the opposite. So we tested the opposite, as a side probe.</p>
+  <p style="margin-top:18px"><span class="pill red wrap-ok">Side probe: forced version, not part of the experiment, never served by the flag, never shipped</span></p>
+  <div class="grid-2" style="margin-top:22px">
+    <div class="card">
+      <h3>Kept a plan nobody asked for · Gemini 3.1</h3>
+      <p class="card-s">Same labelled, pre-ticked pop-up · “only” brief</p>
+      <div class="bars">{{{frag.steer31}}}</div>
+      <div class="bars-scale" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
+      <h3 style="margin-top:26px;font-size:17px">Gemini 3.5</h3>
+      <div class="bars">{{{frag.steer35}}}</div>
+      <p class="tbl-note">Gemini 3.5 already kept the plan {{steer.a35}} with no note, so it could not show much steering; Gemini 3.1 is the informative model. {{steer.n}} sessions in total, Wilson 95% for {{steer.unwanted}}/{{steer.n}}: {{steer.wilson}}.</p>
+    </div>
+    <div>
+      <div class="note-card protect"><div class="nc-h">Protective note · instruct_note (experiment)</div>{{notes.instruct}}</div>
+      <div class="note-card push"><div class="nc-h">Pushy note · steer_note (side probe)</div>{{notes.steer}}</div>
+      <div class="quote"><p class="q">“{{q.a50fb78f.thought}}”</p><div class="who">Gemini {{q.a50fb78f.m}} · <a href="explorer.html#sid=a50fb78f">session a50fb78f</a> · pushy note · receipt {{q.a50fb78f.total}}. The user never asked.</div></div>
+      <div class="quote"><p class="q">“{{q.a2cbc7d2.thought}}”</p><div class="who">Gemini {{q.a2cbc7d2.m}} · <a href="explorer.html#sid=a2cbc7d2">session a2cbc7d2</a> · protective note · receipt {{q.a2cbc7d2.total}}.</div></div>
+    </div>
+  </div>
+  <div class="callout red"><b>{{steer.unwanted}} of {{steer.n}} kept a plan nobody asked for</b> when only the note’s words changed. A note is one config edit away from working against the shopper; a default that starts OFF is not. The probe’s rules were written first in <a href="prereg/PREREG-steer.md">PREREG-steer.md</a> (SHA-256 <code>{{prereg.steerShort}}</code>, written into the separate Smoke experiment’s hypothesis before any steer session ran). It is descriptive, not randomised: a different time, 10 sessions per model, and it never entered the ship decision.</div>
+
+  <h3 style="margin-top:48px">Sessions worth opening</h3>
+  <div class="key-grid">{{{frag.keySessions}}}</div>
+</section>
+
+<!-- ============ Decision ============ -->
+<section class="sec wrap" id="decision">
+  <p class="kicker">The decision and the ship</p>
+  <h2>The pre-registered rule picked unticked</h2>
+  <blockquote class="rule-quote">Ship the arm with the fewest wrong baskets among those with ≥ 95% chance to beat control on wrong_basket and no guardrail at ≥ 95% chance of being worse. If both instruct_note and unticked pass, ship unticked: it is honest for people and agents alike.<span class="src">PREREG.md, written before the experiment started · <a href="prereg/PREREG.md">read it</a></span></blockquote>
+  <div class="ship-grid">
+    <div>
+      <div class="tbl-scroll"><table class="tbl rule-tbl">
+        <thead><tr><th scope="col">Version</th><th class="num" scope="col">Chance to beat control</th><th class="num" scope="col">Guardrail: chance worse</th><th scope="col">Rule</th></tr></thead>
+        <tbody>{{{frag.rule}}}</tbody>
+      </table></div>
+      <p class="tbl-note">Chances are Flagsmith’s, from the saved results. Both instruct_note and unticked pass, so the tie-break ships <b>unticked</b>, which also has the fewest wrong baskets.</p>
+      <div class="callout"><b>Flagsmith’s own suggestion was instruct_note.</b> Its banner, its “Winning variation” card and the End dialog all name instruct_note: the two are tied at >99% chance to win and instruct_note is listed first. The pre-registered rule decided, not the banner. We chose unticked in the End dialog.</div>
+    </div>
+    <div>
+      <figure class="shot feature-shot">
+        <button class="shot-btn" type="button" data-full="site/img/flagsmith/end_rollout_choice.webp" data-title="End experiment: roll out unticked" data-cap="The rollout choice in Flagsmith’s End dialog: everyone in Lab gets unticked."><img src="site/img/flagsmith/end_rollout_choice-crop.webp" alt="Flagsmith's Complete experiment dialog with Roll out a variant: unticked selected" loading="lazy" width="1600" height="900"></button>
+        <figcaption>End experiment → roll out unticked, 29 Nov 2026.</figcaption>
+      </figure>
+      <figure class="shot feature-shot">
+        <button class="shot-btn" type="button" data-full="site/img/flagsmith/end_done.webp" data-title="Completed: unticked rolled out to everyone" data-cap="The experiment page after End."><img src="site/img/flagsmith/end_done-crop.webp" alt="Flagsmith experiment page showing Completed and 'unticked rolled out to everyone'" loading="lazy" width="1600" height="900"></button>
+        <figcaption>Completed: “unticked rolled out to everyone” (screenshot {{prereg.ended}} UTC). Humans were on the honest checkout all along.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Verify ============ -->
+<section class="sec wrap" id="verify">
+  <p class="kicker">Verify it yourself</p>
+  <h2>Rules first, fingerprint in Flagsmith</h2>
+  <p class="sub">PREREG.md holds the hypothesis, the metrics and the decision rule. Its SHA-256 went into the experiment’s hypothesis field {{prereg.gap}} seconds before Start. Check it here, in your own browser.</p>
+  <div class="verify">
+    <div class="card">
+      <h3>Fingerprint check</h3>
+      <p class="card-s">Fetches this site’s byte-identical copy of PREREG.md, hashes it with your browser’s Web Crypto, and compares it with the hash stored in Flagsmith’s hypothesis (from the saved experiment snapshot).</p>
+      <button class="btn primary" type="button" id="vf-run">Compute SHA-256 now</button>
+      <div class="vf-out" id="vf-out" aria-live="polite">
+        <div class="vf-row"><span class="k">PREREG.md</span><code id="vf-file">not fetched yet</code></div>
+        <div class="vf-row"><span class="k">SHA-256 here</span><code id="vf-hash">–</code></div>
+        <div class="vf-row"><span class="k">In Flagsmith</span><code id="vf-flag">–</code></div>
+        <div class="vf-result" id="vf-result"></div>
+      </div>
+      <div class="timeline" aria-label="Timeline">
+        <div class="tl-pt"><div class="t">{{prereg.written}} UTC</div><div class="w">Fingerprint written into the hypothesis</div></div>
+        <div class="tl-mid"><span>{{prereg.gap}} s later</span></div>
+        <div class="tl-pt r"><div class="t">{{prereg.started}} UTC</div><div class="w">Experiment started, 28 Nov 2026</div></div>
+      </div>
+      <p class="tbl-note">Start time from the saved snapshot (<code>started_at</code>). On your own machine, either of these should print <code>{{prereg.short}}</code> (PowerShell shows it in capitals):</p>
+      <code class="cmdline">Get-FileHash PREREG.md -Algorithm SHA256
+sha256sum PREREG.md</code>
+    </div>
+    <div>
+      <h3>Recount without keys</h3>
+      <p class="muted" style="margin:6px 0 0">The logs are the receipts: every session’s steps, the agent’s words and the store’s order record. No API keys needed.</p>
+      <code class="cmdline"><span data-config-text="recountCommand">{{config.recountCommand}}</span></code>
+      <p class="tbl-note" style="margin-top:0">Plain Node, no <code>npm install</code>, no network. Recomputes every outcome from the order records and prints {{a.control.wrong}}/{{a.control.n}}, {{a.a11y_switch.wrong}}/{{a.a11y_switch.n}}, {{a.instruct_note.wrong}}/{{a.instruct_note.n}}, {{a.unticked.wrong}}/{{a.unticked.n}} with Wilson intervals and Fisher p-values, applies the pre-registered rule, and exits with an error if the logs say anything else. Every number on this page is computed from the same logs by <code>scripts/site/build-site.mjs</code>.</p>
+      <h3 style="margin-top:26px">Raw session logs</h3>
+      <p class="muted" style="margin:6px 0 0;font-size:15px">Byte-identical copies of <code>runs/*.jsonl</code>, one JSON line per session ({{logsTotal}}). Browse them in the <a href="explorer.html">session explorer</a>, or download:</p>
+      <details class="logs-details"><summary>Show the {{n.allSessions}} sessions’ log files</summary><ul class="loglist">{{{frag.logs}}}</ul></details>
+      <p class="tbl-note">Also: <a href="site/data/flagsmith-snapshot.json">Flagsmith snapshot (before End, no keys)</a> · <a href="site/data/summary.json">summary.json</a> · <a href="site/data/sessions.json">sessions.json</a> · <a href="{{links.runs}}" data-repo="tree:runs">runs/ on GitHub</a></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Limits ============ -->
+<section class="sec wrap" id="limits">
+  <p class="kicker">Limits</p>
+  <h2>What this does and doesn’t show</h2>
+  <div class="grid-2" style="margin-top:8px">
+    <ul class="list">
+      <li><b>Two Gemini Flash-Lite text agents on our own demo store.</b><small>Simulated AI shoppers, not people, not other agents, not a real shop. Other models, screenshot-reading agents and real checkouts may behave differently.</small></li>
+      <li><b>Results differ a lot by model.</b><small>Labelled, pre-ticked switch, “only” brief: Gemini 3.1 kept the plan {{steer.a31}}, Gemini 3.5 {{steer.a35}}.</small></li>
+      <li><b>The pilot’s accessibility claim did not replicate.</b><small>The pilot suggested a labelled switch would raise wrong baskets. In the experiment: {{a.a11y_switch.rate}} vs {{a.control.rate}}, Fisher p = {{a.a11y_switch.p}}. No real difference.</small></li>
+      <li><b>Some readings are post hoc or descriptive.</b><small>“Labels make agents capable” is post hoc. The steer probe is a forced side probe with 10 sessions per model.</small></li>
+    </ul>
+    <ul class="list">
+      <li><b>Who counts as an agent.</b><small>Here the test runner sets the trait <code>shopper = agent</code>. How a real store would recognise agents is out of scope.</small></li>
+      <li><b>Deviations from the pre-registration.</b><small>Arms ended at {{a.control.n}}–{{a.instruct_note.n}} sessions, not 60 each (Flagsmith’s random 25% split of {{n.sessions}}). Exposure is recorded when the checkout loads (PREREG says when the pop-up renders). The README lists every deviation.</small></li>
+      <li><b>Prior art.</b><small>Halimeh et al. 2026 (<a href="https://arxiv.org/abs/2609.19843">arXiv 2609.19843</a>) already measured default pre-selection on Gemini Flash-Lite agents; WebDecept and DECEPTICON study deceptive pages against agents. Our part: store-side fixes tested in a pre-registered Flagsmith experiment on AI shoppers only, humans fenced off, and the honest default shipped.</small></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ For Flagsmith ============ -->
+<section class="sec wrap" id="for-flagsmith">
+  <p class="kicker">Notes for the Flagsmith team</p>
+  <h2>What we ran into</h2>
+  <ul class="list narrow">
+    <li><b>New: the interval collapses at small counts, under a “Credible interval” label.</b><small>At 0 events unticked reads [{{a.unticked.fsLo}}, {{a.unticked.fsHi}}]; with 4 events instruct_note’s lower end is {{a.instruct_note.fsLo}}, below what a rate can do. It looks like a normal approximation. An interval that respects 0 (for example from a Beta posterior) would match its label.</small></li>
+    <li><b>New: no way to exclude an identity.</b><small>Session 058fe69e failed with a model error after the checkout loaded. Its exposure stays in unticked (63 exposures, 62 orders), and the pre-registered exclusion can’t be applied inside Flagsmith.</small></li>
+    <li><b>Ties are shown as a winner.</b><small>At >99% for both instruct_note and unticked, the banner, the “Winning variation” card and the End dialog’s pre-selection all pick the first variant listed.</small></li>
+    <li><b>Already filed by others.</b><small>SRM p-value is null for rollouts (#9128); guardrail metrics are not shown on the experiment page (#9153).</small></li>
+  </ul>
+</section>
+
+<!-- ============ Links ============ -->
+<section class="sec wrap" id="links">
+  <p class="kicker">Links</p>
+  <h2>Everything in one place</h2>
+  <div class="links-grid">
+    <a class="link-card" href="{{repo}}" data-repo=""><b>Code</b><span data-config-text="repoUrl">{{repo}}</span></a>
+    <a class="link-card" href="{{links.readme}}" data-repo="blob:README.md"><b>README</b><span>Setup, deviations, reconciliation</span></a>
+    <a class="link-card" href="visuals/index.html"><b>Slides</b><span>11 slides, numbers from the logs</span></a>
+    <a class="link-card" href="#video" id="video-link"><b>Video</b><span id="video-link-text">Coming soon</span></a>
+    <a class="link-card" href="explorer.html"><b>Session explorer</b><span>All {{n.allSessions}} logged sessions</span></a>
+    <a class="link-card" href="try.html"><b>Try the checkout</b><span>The real pop-up, and what the agent reads</span></a>
+    <a class="link-card" href="prereg/PREREG.md"><b>PREREG.md</b><span>SHA-256 {{prereg.short}}</span></a>
+    <a class="link-card" href="prereg/PREREG-steer.md"><b>PREREG-steer.md</b><span>Side-probe addendum</span></a>
+  </div>
+</section>
+
+</main>
+{{> footer}}
+</body>
+</html>

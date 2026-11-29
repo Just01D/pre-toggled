@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='16' width='56' height='32' rx='16' fill='%23cf3a43'/%3E%3Ccircle cx='44' cy='32' r='12' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="site/site.css">
+<script>try { var t = localStorage.getItem('pt-theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}</script>
+<script src="site/config.js"></script>
+
+<title>Session Explorer · Pre-Toggled</title>
+<meta name="description" content="Every logged simulated AI shopper session from Pre-Toggled: the brief, each step and the agent's own words, the receipt and the verdict.">
+<meta property="og:title" content="Pre-Toggled session explorer">
+<meta property="og:image" content="https://just01d.github.io/pre-toggled/site/img/og.jpg">
+<style>
+  .filters { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-top: 26px; align-items: end; }
+  .filters label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 650; min-width: 0; }
+  .filters select, .filters input { font: inherit; font-size: 14.5px; text-transform: none; letter-spacing: 0; font-weight: 450; color: var(--ink); background: var(--card); border: 1.5px solid var(--hair); border-radius: 9px; padding: 8px 10px; width: 100%; min-width: 0; }
+  .filters select:focus, .filters input:focus { border-color: var(--ink); outline: none; }
+  .fbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center; margin-top: 14px; font-size: 14.5px; color: var(--ink-2); }
+  .ex-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 22px; margin-top: 14px; align-items: start; }
+  .list-box { border: 1px solid var(--hair); border-radius: 14px; background: var(--card); overflow: hidden; }
+  .list-scroll { max-height: calc(100vh - 150px); overflow: auto; }
+  table.sx { border-collapse: collapse; width: 100%; font-size: 14px; table-layout: fixed; }
+  .sx th:nth-child(1) { width: 31%; } .sx th:nth-child(2) { width: 35%; }
+  .sx thead th { position: sticky; top: 0; background: var(--panel); font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 650; text-align: left; padding: 9px 10px; z-index: 1; }
+  .sx td { padding: 8px 10px; border-top: 1px solid var(--hair); vertical-align: top; }
+  .sx .sub { display: block; font-size: 12px; color: var(--muted); margin-top: 1px; }
+  .sx td { overflow-wrap: anywhere; }
+  .sx .grp-tag { line-height: 1.35; }
+  .sx td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .sx tbody tr { cursor: pointer; }
+  .sx tbody tr:hover { background: var(--panel); }
+  .sx tbody tr[aria-selected="true"] { background: var(--panel-2); box-shadow: inset 3px 0 0 var(--ink); }
+  .sx code { font-size: 13px; }
+  .sx a.sid { color: var(--ink); text-decoration: none; font-family: var(--mono); font-weight: 600; }
+  .grp-tag { font-size: 11.5px; color: var(--muted); display: block; }
+  .oc { display: inline-flex; align-items: center; gap: 7px; }
+  .oc .dot { width: 12px; height: 12px; }
+  .oc .dot.missing_plan::after { left: 2px; right: 2px; top: 5px; }
+  .dot.error { background: transparent; border: 2px solid var(--red); }
+  .dot.error::after { content: ""; position: absolute; left: 50%; top: 1px; bottom: 1px; width: 2px; margin-left: -1px; background: var(--red); transform: rotate(45deg); }
+  .detail { border: 1px solid var(--hair); border-radius: 14px; background: var(--card); padding: 22px 24px; position: sticky; top: 72px; max-height: calc(100vh - 88px); overflow: auto; }
+  .detail .empty { color: var(--muted); }
+  .d-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+  .d-head h2 { font-size: 26px; font-family: var(--mono); letter-spacing: 0; }
+  .d-close { display: none; }
+  .d-meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+  .d-brief { margin: 16px 0 0; font-size: 18px; line-height: 1.4; }
+  .d-brief small { display: block; font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 650; margin-bottom: 4px; }
+  .d-note { margin-top: 14px; font-size: 14.5px; background: var(--amber-tint); box-shadow: inset 4px 0 0 var(--amber); padding: 10px 12px; border-radius: 8px; color: var(--ink); }
+  .d-sec { margin-top: 24px; }
+  .d-sec > h3 { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 650; margin-bottom: 10px; }
+  .steps { list-style: none; padding: 0; margin: 0; counter-reset: s; }
+  .steps li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; padding: 9px 0; border-top: 1px solid var(--hair); }
+  .steps .i { font-family: var(--mono); font-size: 13px; color: var(--muted); padding-top: 2px; }
+  .steps .act { font-family: var(--mono); font-size: 13px; color: var(--ink); overflow-wrap: anywhere; }
+  .steps .act .nm { color: var(--red-ink); font-weight: 700; }
+  .steps .th { font-size: 15px; color: var(--ink-2); margin-top: 3px; line-height: 1.45; }
+  .steps .err { font-size: 12.5px; color: var(--red-ink); margin-top: 3px; }
+  .steps li.final .act { font-weight: 700; }
+  .receipt { background: #fff; color: #161615; border: 1px solid var(--hair); border-radius: 12px; padding: 16px 18px; max-width: 420px; font-size: 15px; }
+  .receipt .r-h { font-weight: 750; font-size: 17px; }
+  .receipt .r-s { font-size: 12.5px; color: #6e6c66; margin-bottom: 8px; }
+  .receipt .r-row { display: flex; justify-content: space-between; gap: 14px; padding: 4px 0; }
+  .receipt .r-row.bad { background: rgba(207, 58, 67, .1); box-shadow: inset 3px 0 0 #cf3a43; margin: 0 -8px; padding: 4px 8px; border-radius: 6px; }
+  .receipt .r-row.total { font-weight: 750; border-top: 1px solid #dedcd4; margin-top: 6px; padding-top: 8px; }
+  .receipt.none { color: #6e6c66; }
+  .verdict-box { margin-top: 14px; padding: 12px 14px; border-radius: 10px; font-size: 15px; line-height: 1.45; }
+  .verdict-box b { display: block; font-size: 16px; }
+  .verdict-box.wrong { background: var(--red-tint); box-shadow: inset 4px 0 0 var(--red); }
+  .verdict-box.right { background: color-mix(in srgb, var(--green) 13%, transparent); box-shadow: inset 4px 0 0 var(--green); }
+  .verdict-box.neutral { background: var(--panel); box-shadow: inset 4px 0 0 var(--line); }
+  .show { border-radius: 12px; overflow: hidden; border: 1px solid var(--hair); background: #0f0f0e; }
+  .show img { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #0f0f0e; }
+  .show-bar { display: flex; align-items: center; gap: 8px; justify-content: space-between; padding: 8px 10px; background: var(--panel); }
+  .show-bar .cnt { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .show-cap { padding: 10px 12px; font-size: 14px; color: var(--ink-2); background: var(--panel); border-top: 1px solid var(--hair); min-height: 3.2em; }
+  .show-cap code { font-size: 12.5px; color: var(--ink); }
+  .kv { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 4px 12px; font-size: 13.5px; }
+  .kv dt { color: var(--muted); }
+  .kv dd { margin: 0; font-family: var(--mono); font-size: 12.5px; overflow-wrap: anywhere; }
+  .console { background: var(--term-bg); color: var(--term-ink); border-radius: 10px; padding: 12px 14px; font-family: var(--mono); font-size: 12px; line-height: 1.6; overflow-x: auto; white-space: pre; }
+  .more-btn { margin-top: 10px; }
+  @media (max-width: 1000px) { .filters { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 860px) {
+    .ex-grid { grid-template-columns: 1fr; }
+    .detail { display: none; position: fixed; inset: 0; top: 0; max-height: none; border-radius: 0; z-index: 40; border: 0; padding: 18px 16px 40px; }
+    .detail.open { display: block; }
+    .d-close { display: inline-flex; }
+    .list-scroll { max-height: none; }
+    .sx .hide-s { display: none; }
+  }
+  @media (max-width: 560px) { .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sx td, .sx thead th { padding: 8px 7px; } }
+</style>
+</head>
+<body data-page="explorer">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <a class="brand" href="./"><span class="brand-switch" aria-hidden="true"></span>Pre-Toggled</a>
+    <nav class="topnav" aria-label="Site">
+      <a href="./#results" data-nav="results">Results</a>
+      <a href="explorer.html" data-nav="explorer">Sessions</a>
+      <a href="try.html" data-nav="try"><span class="long">Try the checkout</span><span class="short">Try it</span></a>
+      <a href="visuals/index.html" data-nav="slides">Slides</a>
+      <a href="https://github.com/Just01D/pre-toggled" data-repo="">Code</a>
+    </nav>
+    <button class="theme-btn" type="button" aria-label="Switch between light and dark" title="Light / dark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
+  </div>
+</header>
+
+<main id="main">
+<section class="wrap page-head">
+  <p class="kicker">Session explorer</p>
+  <h1>Every logged session, step by step</h1>
+  <p class="lead">All 260 sessions: the 240 of the main experiment and the 20 of the steer side probe. Nothing is dropped; the two main-run sessions that are not counted are marked.</p>
+  <div class="explain">
+    <div><b>What a session is</b>One simulated AI shopper (Gemini 3.1 or 3.5 Flash-Lite) given one brief, shopping our demo store for up to 12 steps. In the experiment each session is its own Flagsmith identity.</div>
+    <div><b>Receipts decide, not words</b>The outcome is recomputed from the store’s own order record: what was bought and billed. What the agent says about it is shown verbatim, but never scores it.</div>
+    <div><b>How to read a step</b>Each step is one model call: the element it chose (by the number the agent saw) and its one-sentence thought, word for word. Seven sessions also have a picture replay.</div>
+  </div>
+
+  <form class="filters" id="filters" onsubmit="return false">
+    <label>Group<select id="f-g"></select></label>
+    <label>Version<select id="f-v"></select></label>
+    <label>Brief<select id="f-b"></select></label>
+    <label>Model<select id="f-m"></select></label>
+    <label>Outcome<select id="f-o"></select></label>
+    <label>Session id<input id="f-q" type="search" placeholder="e.g. 5db460a3" autocomplete="off" spellcheck="false"></label>
+  </form>
+  <div class="fbar"><span id="count" aria-live="polite">Loading sessions…</span><span><button class="btn small" type="button" id="f-reset">Reset filters</button></span></div>
+
+  <div class="ex-grid">
+    <div class="list-box"><div class="list-scroll">
+      <table class="sx">
+        <thead><tr><th scope="col">Session</th><th scope="col">Version · model · brief</th><th scope="col">Outcome · receipt total</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div></div>
+    <aside class="detail" id="detail" aria-label="Session detail"><p class="empty">Pick a session to see its brief, every step in the agent’s own words, the receipt and the verdict.</p></aside>
+  </div>
+  <p class="simnote" style="margin-top:18px">Simulated AI shoppers on a demo store · no real payments</p>
+</section>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <p class="simnote">Simulated AI shoppers on a demo store · no real payments</p>
+    <p>Pre-Toggled is an entry in Toggle Wars (WeMakeDevs × Flagsmith), Track 1 “Test Something Real”. Two Gemini Flash-Lite text agents shopped on our own demo store; the store, products, address and shopping requests are made up. Every number on this site is computed from the session logs by <a href="https://github.com/Just01D/pre-toggled/blob/main/scripts/site/build-site.mjs" data-repo="blob:scripts/site/build-site.mjs">scripts/site/build-site.mjs</a>.</p>
+    <p class="foot-links"><a href="./">Overview</a><a href="explorer.html">Session explorer</a><a href="try.html">Try the checkout</a><a href="visuals/index.html">Slides</a><a href="https://github.com/Just01D/pre-toggled/blob/main/README.md" data-repo="blob:README.md">README</a><a href="https://github.com/Just01D/pre-toggled" data-repo="">Code on GitHub</a></p>
+  </div>
+</footer>
+<dialog class="lightbox" id="lightbox" aria-label="Screenshot">
+  <div class="lb-inner">
+    <img class="lb-img" alt="">
+    <div class="lb-bar"><div class="lb-cap"></div><div class="lb-btns"><button type="button" data-lb="prev" aria-label="Previous screenshot">←</button><button type="button" data-lb="next" aria-label="Next screenshot">→</button><a class="lb-open" href="#" target="_blank" rel="noopener">Full size</a><button type="button" data-lb="close">Close</button></div></div>
+  </div>
+</dialog>
+<script src="site/site.js"></script>
+
+<script src="site/explorer.js"></script>
+</body>
+</html>

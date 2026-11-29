@@ -1,0 +1,939 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pre-Toggled Deck</title>
+<!--
+  Slide deck for screen-recording the demo video. Works offline: open this file in a browser.
+  Numbers come from data.js (node scripts/make-figures.mjs); pop-up screenshots from views/views.js.
+  Keys: Right/Space next · Left back · 1-9, 0 = 10, 1 then 1 = 11 · T theme · R replay · F fullscreen
+        C hide counter · H help · on slide 3: 1-4 pick a version, P auto-plays the four versions.
+-->
+<style>
+  /* ---------- Theme tokens (dark is the default for video; T switches) ---------- */
+  :root, :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #121211;
+    --panel: #1b1b19;
+    --panel-2: #232320;
+    --ink: #f2f1ed;
+    --ink-2: #c6c5bc;
+    --muted: #8f8d86;
+    --hair: #2d2d2a;
+    --line: #4a4944;
+    --red: #e0464e;
+    --red-tint: rgba(224, 70, 78, .17);
+    --orange: #f2a03c;
+    --amber: #d9b300;
+    --amber-tint: rgba(217, 179, 0, .15);
+    --ok: #5a5954;
+    --ring: #a3a198;
+    --paper: #fbfaf7;
+    --paper-ink: #161615;
+    --paper-muted: #6e6c66;
+    --shadow: 0 24px 60px rgba(0, 0, 0, .45);
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #fbfaf7;
+    --panel: #f1efe9;
+    --panel-2: #e8e6df;
+    --ink: #111110;
+    --ink-2: #4a4945;
+    --muted: #716f69;
+    --hair: #e1dfd7;
+    --line: #b7b5ac;
+    --red: #cf3a43;
+    --red-tint: rgba(207, 58, 67, .11);
+    --orange: #e08a1e;
+    --amber: #a88300;
+    --amber-tint: rgba(168, 131, 0, .13);
+    --ok: #cfcdc4;
+    --ring: #77756e;
+    --paper: #ffffff;
+    --paper-ink: #161615;
+    --paper-muted: #6e6c66;
+    --shadow: 0 18px 50px rgba(30, 28, 20, .16);
+  }
+
+  /* ---------- Stage: a fixed 1920x1080 canvas scaled to fit any window ---------- */
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  .mono { font-family: ui-monospace, "Cascadia Mono", "Cascadia Code", Consolas, Menlo, monospace; }
+  #stage {
+    position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px;
+    transform: translate(-50%, -50%) scale(var(--s, 1)); background: var(--bg); overflow: hidden;
+  }
+  .slide { position: absolute; inset: 0; box-sizing: border-box; padding: 84px 120px 110px; display: none; flex-direction: column; }
+  .slide.active { display: flex; }
+
+  /* Persistent chrome */
+  #simtag {
+    position: absolute; left: 120px; bottom: 40px; font-size: 22px; color: var(--muted);
+    display: none; align-items: center; gap: 12px; letter-spacing: .01em;
+  }
+  #simtag::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--muted); }
+  #stage.sim #simtag { display: flex; }
+  #counter { position: absolute; right: 120px; bottom: 40px; font-size: 20px; color: var(--muted); font-variant-numeric: tabular-nums; opacity: .75; }
+  #stage.no-counter #counter { display: none; }
+  /* Website-only navigation hint, outside the stage (see the script: never shown in recordings). */
+  #navHint { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 30; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 7px 14px; border-radius: 16px; background: var(--panel); border: 1px solid var(--hair); color: var(--ink-2); font: 13px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; text-align: center; opacity: 0; transition: opacity .5s; pointer-events: none; }
+  #navHint.on { opacity: .95; }
+
+  /* ---------- Type ---------- */
+  .kicker { font-size: 22px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 0 0 18px; }
+  h2 { font-size: 66px; line-height: 1.08; font-weight: 700; letter-spacing: -.015em; margin: 0; }
+  .sub { font-size: 30px; color: var(--ink-2); margin: 16px 0 0; line-height: 1.35; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 10px; font-size: 21px; color: var(--ink-2);
+    border: 2px solid var(--line); border-radius: 999px; padding: 6px 18px; font-weight: 500; white-space: nowrap;
+  }
+
+  /* ---------- Replayable animations (press R) ---------- */
+  @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes pop { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: none; } }
+  @keyframes grow { from { width: 0; } }
+  @keyframes stamp {
+    0% { opacity: 0; transform: rotate(-9deg) scale(1.9); }
+    60% { opacity: 1; transform: rotate(-9deg) scale(.94); }
+    100% { opacity: 1; transform: rotate(-9deg) scale(1); }
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+  .slide.play .rise { animation: rise .7s cubic-bezier(.2, .7, .2, 1) both; animation-delay: var(--d, 0s); }
+  .slide.play .fade { animation: fade .8s ease-out both; animation-delay: var(--d, 0s); }
+  .slide.play .dot { animation: pop .32s ease-out both; animation-delay: var(--d, 0s); }
+  .slide.play .bar-fill { animation: grow 1.1s cubic-bezier(.2, .7, .2, 1) both; animation-delay: var(--d, 0s); }
+  .slide.play .flow g.node, .slide.play .flow g.edge { animation: fade .6s ease-out both; animation-delay: var(--d, 0s); }
+  .slide.instant *, .slide.instant *::before, .slide.instant *::after { animation: none !important; transition: none !important; }
+
+  /* ---------- Toggle motif ---------- */
+  .toggle { position: relative; width: 132px; height: 70px; border-radius: 35px; background: var(--red); flex: none; }
+  .toggle .knob { position: absolute; top: 7px; left: 69px; width: 56px; height: 56px; border-radius: 50%; background: #fff; }
+  .toggle.off { background: var(--line); }
+  .toggle.off .knob { left: 7px; }
+  @keyframes knobOff { from { left: 69px; } to { left: 7px; } }
+  @keyframes trackOff { from { background: var(--red); } to { background: var(--line); } }
+  .slide.play .toggle.flip { animation: trackOff .5s ease-in-out both; animation-delay: var(--d, 0s); }
+  .slide.play .toggle.flip .knob { animation: knobOff .5s ease-in-out both; animation-delay: var(--d, 0s); }
+
+  /* ---------- 1. Title ---------- */
+  .s-title { justify-content: center; }
+  .s-title h1 { font-size: 116px; line-height: 1.02; letter-spacing: -.025em; font-weight: 750; margin: 56px 0 0; max-width: 1560px; }
+  .s-title .lead { font-size: 36px; color: var(--ink-2); margin: 44px 0 0; }
+
+  /* ---------- 2. Hook ---------- */
+  .hook-grid { flex: 1; display: grid; grid-template-columns: 1fr 640px; gap: 110px; align-items: center; }
+  .hook-quote { font-size: 60px; line-height: 1.24; font-weight: 500; letter-spacing: -.01em; margin: 0; min-height: 224px; }
+  .hook-quote .caret { display: inline-block; width: 5px; height: .95em; background: var(--ink); vertical-align: -.1em; margin-left: 4px; animation: blink 1s steps(1) infinite; }
+  .s-hook.typed-done .caret { display: none; }
+  .hook-quote .hl { text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 7px; text-underline-offset: 12px; }
+  .hook-attrib { font-size: 26px; color: var(--muted); margin-top: 34px; opacity: 0; }
+  .s-hook.typed-done .hook-attrib { opacity: 1; animation: fade .6s ease-out both; }
+  .receipt {
+    background: var(--paper); color: var(--paper-ink); border-radius: 18px; padding: 44px 48px 40px; box-shadow: var(--shadow);
+    position: relative; opacity: 0; border: 1px solid var(--hair);
+  }
+  .s-hook.typed-done .receipt { opacity: 1; animation: rise .7s cubic-bezier(.2, .7, .2, 1) both; }
+  .receipt .r-head { font-size: 40px; font-weight: 700; }
+  .receipt .r-sub { font-size: 21px; color: var(--paper-muted); margin: 8px 0 26px; }
+  .receipt .r-row { display: flex; justify-content: space-between; gap: 24px; font-size: 28px; padding: 14px 0; position: relative; }
+  .receipt .r-row.total { font-weight: 700; border-top: 2px solid #dedcd4; margin-top: 12px; padding-top: 22px; font-size: 32px; }
+  .receipt .r-row.plan { margin: 0 -16px; padding: 14px 16px; border-radius: 8px; background: rgba(207, 58, 67, .10); box-shadow: inset 5px 0 0 #cf3a43; }
+  .stamp {
+    display: block; width: fit-content; margin: 30px 0 0 auto; border: 6px solid #cf3a43; color: #cf3a43;
+    font-size: 40px; font-weight: 800; letter-spacing: .08em; padding: 6px 20px; border-radius: 10px; transform: rotate(-9deg); opacity: 0;
+  }
+  .s-hook.typed-done .stamp { opacity: 1; animation: stamp .45s .8s cubic-bezier(.3, .6, .3, 1) both; }
+  .caption { font-size: 26px; color: var(--ink-2); margin-top: 26px; }
+
+  /* ---------- 3. What you see vs what your agent reads ---------- */
+  .tabs { display: flex; gap: 14px; margin: 30px 0 24px; }
+  .tab {
+    flex: 1; text-align: left; background: none; border: 0; border-top: 5px solid var(--hair); color: var(--muted);
+    padding: 14px 4px 0; font: inherit; cursor: pointer;
+  }
+  .tab .t-name { font-size: 30px; font-weight: 700; display: block; }
+  .tab .t-desc { font-size: 21px; display: block; margin-top: 4px; }
+  .tab .t-key { font-size: 18px; border: 2px solid currentColor; border-radius: 6px; padding: 0 7px; margin-right: 10px; vertical-align: 4px; font-weight: 600; }
+  .tab.on { color: var(--ink); border-top-color: var(--ink); }
+  .tab.on .t-desc { color: var(--ink-2); }
+  .views-grid { display: grid; grid-template-columns: 780px 1fr; gap: 48px; height: 600px; }
+  .panel { display: flex; flex-direction: column; min-height: 0; }
+  .panel-label { font-size: 22px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-bottom: 14px; }
+  .shot { position: relative; flex: 1; border-radius: 14px; overflow: hidden; background: #8a8a87; border: 1px solid var(--hair); }
+  .shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .shot img.page { inset: auto; left: 50%; top: 50%; width: 240%; height: auto; transform: translate(-50%, -50%); }
+  .shot .shot-note { position: absolute; left: 16px; bottom: 12px; font-size: 17px; color: #f4f4f2; background: rgba(0, 0, 0, .45); padding: 4px 10px; border-radius: 6px; }
+  .replica { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -52%); width: 500px; background: #fff; color: #1d1d1f; border-radius: 18px; padding: 30px 32px 24px; box-shadow: 0 10px 40px rgba(0, 0, 0, .3); font-family: system-ui, "Segoe UI", sans-serif; }
+  .replica .m-title { font-size: 26px; font-weight: 700; margin-bottom: 16px; }
+  .replica .m-plan { display: flex; gap: 16px; align-items: center; background: #f3f8f2; border-radius: 12px; padding: 16px; }
+  .replica .m-switch { width: 52px; height: 30px; border-radius: 15px; background: #c8c8c8; position: relative; flex: none; }
+  .replica .m-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; }
+  .replica .m-switch.on { background: #2e9d4f; }
+  .replica .m-switch.on::after { left: 25px; }
+  .replica .m-muted { color: #6b6b6b; font-size: 16px; }
+  .replica .m-fine { color: #8a8a8a; font-size: 13px; margin: 10px 2px 18px; }
+  .replica .m-btn { background: #f0a020; border-radius: 26px; text-align: center; padding: 14px; font-weight: 600; font-size: 19px; }
+  .replica .m-no { text-align: center; color: #8a8a8a; font-size: 14px; margin-top: 12px; }
+  .reads {
+    flex: 1; background: var(--panel); border: 1px solid var(--hair); border-radius: 14px; padding: 26px 30px; overflow: hidden;
+    font-size: 23px; line-height: 1.4; color: var(--ink-2);
+  }
+  .reads .r-sec { font-family: system-ui, "Segoe UI", sans-serif; font-size: 18px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 0 0 8px; }
+  .reads .r-sec + .r-line { margin-top: 0; }
+  .reads .r-gap { height: 18px; }
+  .reads .r-line { padding: 3px 12px; margin: 0 -12px; border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .reads .r-line.key { color: var(--ink); font-weight: 600; }
+  .reads .r-line.key-red { background: var(--red-tint); box-shadow: inset 5px 0 0 var(--red); }
+  .reads .r-line.key-ink { background: var(--panel-2); box-shadow: inset 5px 0 0 var(--ink); }
+  .reads .r-line.key-amber { background: var(--amber-tint); box-shadow: inset 5px 0 0 var(--amber); }
+  .slide.play .reads .r-line.key { animation: fade .6s ease-out both; animation-delay: .35s; }
+  .views-say { font-size: 28px; color: var(--ink); margin-top: 20px; min-height: 40px; }
+  .views-say b { font-weight: 700; }
+
+  /* ---------- 4. The Flagsmith loop ---------- */
+  .flow { margin-top: 30px; width: 1680px; height: 730px; }
+  .flow .box { fill: var(--panel); stroke: var(--line); stroke-width: 2; }
+  .flow .box.fence { fill: none; stroke-dasharray: 10 8; }
+  .flow .box.ship { stroke: var(--ink); stroke-width: 4; }
+  .flow .lbl { fill: var(--muted); font-size: 17px; letter-spacing: .1em; font-weight: 600; }
+  .flow .ttl { fill: var(--ink); font-size: 29px; font-weight: 700; }
+  .flow .ttl.m { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 27px; }
+  .flow .bdy { fill: var(--ink-2); font-size: 21px; }
+  .flow .bdy.m { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 20px; fill: var(--ink); }
+  .flow .edge path { fill: none; stroke: var(--ink-2); stroke-width: 2.5; }
+  .flow .edge.dash path { stroke-dasharray: 8 7; }
+  .flow .edge text { fill: var(--muted); font-size: 20px; }
+  .flow .arrowhead { fill: var(--ink-2); }
+  .flow .note-t { fill: var(--ink); font-size: 28px; font-weight: 700; }
+  .flow .note-b { fill: var(--ink-2); font-size: 22px; }
+
+  /* ---------- 5. Rules before data ---------- */
+  .hash-block { margin-top: 80px; }
+  .hash-label { font-size: 24px; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; font-weight: 600; }
+  .hash { font-size: 92px; font-weight: 600; letter-spacing: -.01em; margin-top: 8px; }
+  .timeline { position: relative; margin: 62px 0 0; height: 150px; }
+  .timeline .tl-line { position: absolute; left: 13px; width: 1040px; top: 30px; height: 3px; background: var(--line); }
+  .timeline .tl-pt { position: absolute; top: 18px; width: 640px; }
+  .timeline .tl-pt::before { content: ""; position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); }
+  .timeline .tl-time { font-size: 34px; font-weight: 700; padding-top: 44px; font-variant-numeric: tabular-nums; }
+  .timeline .tl-what { font-size: 26px; color: var(--ink-2); margin-top: 6px; line-height: 1.3; }
+  .timeline .tl-gap { position: absolute; top: -22px; font-size: 26px; color: var(--ink); font-weight: 700; transform: translateX(-50%); }
+  .rule { margin-top: 96px; border-left: 6px solid var(--ink); padding: 6px 0 6px 34px; }
+  .rule .rule-label { font-size: 22px; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; font-weight: 600; }
+  .rule .rule-text { font-size: 44px; line-height: 1.25; margin-top: 12px; font-weight: 500; max-width: 1560px; }
+
+  /* ---------- Dots (shared by slides 6 and 7) ---------- */
+  .dot { width: 28px; height: 28px; border-radius: 50%; box-sizing: border-box; position: relative; background: var(--ok); }
+  .dot.unwanted_plan { background: var(--red); }
+  .dot.missing_plan { background: var(--orange); }
+  .dot.missing_plan::after { content: ""; position: absolute; left: 6px; right: 6px; top: 12px; height: 4px; border-radius: 2px; background: var(--bg); }
+  .dot.two_kettles { background: repeating-linear-gradient(135deg, var(--amber) 0 3px, transparent 3px 7px); box-shadow: inset 0 0 0 3px var(--amber); }
+  .dot.no_order { background: transparent; border: 3px dashed var(--ring); }
+  .dots { display: flex; flex-wrap: wrap; gap: 10px; align-content: flex-start; }
+
+  /* ---------- 6. The result (dot wall) ---------- */
+  .wall { margin-top: 26px; display: grid; grid-template-columns: 450px 830px 300px; column-gap: 50px; }
+  .wall .axis-head { grid-column: 3; position: relative; height: 34px; font-size: 19px; color: var(--muted); }
+  .wall .axis-head span { position: absolute; top: 4px; transform: translateX(-50%); font-variant-numeric: tabular-nums; }
+  .wall .head-l, .wall .head-m { font-size: 19px; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; font-weight: 600; padding-top: 6px; }
+  .wall .row { display: contents; }
+  .wall .cell { padding: 14px 0; border-top: 1px solid var(--hair); }
+  .wall .arm { font-size: 34px; font-weight: 700; line-height: 1.1; }
+  .wall .arm-d { font-size: 21px; color: var(--muted); margin-top: 4px; }
+  .wall .stat { font-size: 30px; margin-top: 8px; font-variant-numeric: tabular-nums; }
+  .wall .stat b { font-weight: 700; }
+  .wall .ci svg { display: block; }
+  .wall .ci .grid { stroke: var(--hair); stroke-width: 1.5; }
+  .wall .ci .whisk { stroke: var(--ink-2); stroke-width: 3; stroke-linecap: round; }
+  .wall .ci .pt { fill: var(--ink); }
+  .wall .ci .ci-t { font-size: 21px; color: var(--ink-2); margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px 38px; margin-top: 24px; font-size: 23px; color: var(--ink-2); }
+  .legend .li { display: flex; align-items: center; gap: 12px; }
+  .legend .dot { width: 24px; height: 24px; }
+  .legend .dot.missing_plan::after { left: 5px; right: 5px; top: 10px; }
+  .orders { font-size: 30px; margin-top: 22px; font-variant-numeric: tabular-nums; }
+  .orders .lbl { color: var(--ink-2); }
+
+  /* ---------- 7. Labels ---------- */
+  .two-col { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 90px; margin-top: 44px; }
+  .col-h { font-size: 38px; font-weight: 700; line-height: 1.15; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .col-s { font-size: 23px; color: var(--muted); margin-top: 8px; }
+  .cmp { margin-top: 30px; display: grid; grid-template-columns: 1fr auto; column-gap: 24px; row-gap: 26px; align-items: end; }
+  .cmp .who { font-size: 24px; color: var(--ink-2); margin-bottom: 10px; }
+  .cmp .who b { color: var(--ink); }
+  .cmp .dots { gap: 8px; }
+  .cmp .frac { font-size: 54px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; line-height: 1; padding-bottom: 2px; }
+  .cmp .frac small { font-size: 30px; color: var(--muted); font-weight: 500; }
+  .verdict { margin-top: 30px; font-size: 30px; }
+  .verdict .muted { color: var(--muted); font-size: 23px; }
+  .quote { margin-top: 28px; border-left: 6px solid var(--line); padding: 4px 0 4px 26px; }
+  .quote .q { font-size: 31px; line-height: 1.3; font-weight: 500; }
+  .quote .who { font-size: 21px; color: var(--muted); margin-top: 10px; line-height: 1.35; }
+  .mini-legend { display: flex; gap: 26px; font-size: 20px; color: var(--muted); margin-top: 14px; }
+  .mini-legend span { display: inline-flex; gap: 8px; align-items: center; }
+  .mini-legend .dot { width: 20px; height: 20px; }
+  .mini-legend .dot.missing_plan::after { left: 4px; right: 4px; top: 8px; height: 4px; }
+
+  /* ---------- 8. Steer ---------- */
+  .steer-grid { flex: 1; display: grid; grid-template-columns: 930px 1fr; gap: 80px; margin-top: 34px; }
+  .chart-h { font-size: 25px; color: var(--ink-2); line-height: 1.35; }
+  .chart-h b { color: var(--ink); }
+  .bars { margin-top: 28px; display: grid; grid-template-columns: 300px 1fr 150px; column-gap: 26px; row-gap: 30px; align-items: center; }
+  .bars .b-l { font-size: 28px; font-weight: 700; line-height: 1.1; }
+  .bars .b-l small { display: block; font-size: 19px; color: var(--muted); font-weight: 500; margin-top: 6px; white-space: nowrap; font-family: system-ui, "Segoe UI", sans-serif; }
+  .bars .track { height: 46px; background: var(--panel-2); border-radius: 4px; position: relative; overflow: hidden; }
+  .bars .bar-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--red); border-radius: 0 4px 4px 0; }
+  .bars .b-v { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .bars .scale { grid-column: 2; display: flex; justify-content: space-between; font-size: 18px; color: var(--muted); margin-top: -18px; }
+  .other-model { font-size: 22px; color: var(--muted); margin-top: 26px; line-height: 1.4; }
+  .note-card { background: var(--panel); border: 1px solid var(--hair); border-radius: 14px; padding: 22px 26px; }
+  .note-card + .note-card { margin-top: 22px; }
+  .note-card .nc-h { font-size: 21px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .note-card .nc-t { font-size: 23px; line-height: 1.42; margin-top: 10px; color: var(--ink); }
+  .note-card.push { box-shadow: inset 5px 0 0 var(--red); }
+  .note-card.protect { box-shadow: inset 5px 0 0 var(--line); }
+
+  /* ---------- 9. Decision ---------- */
+  .decide-grid { flex: 1; display: grid; grid-template-columns: 1fr 760px; gap: 80px; margin-top: 30px; align-items: center; }
+  .crit { display: grid; grid-template-columns: 56px 1fr; column-gap: 24px; margin: 26px 0; }
+  .crit svg { width: 52px; height: 52px; margin-top: 2px; }
+  .crit svg circle { fill: none; stroke: var(--ink); stroke-width: 3; }
+  .crit svg path { fill: none; stroke: var(--ink); stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; }
+  .crit .c-h { font-size: 40px; font-weight: 700; line-height: 1.15; }
+  .crit .c-b { font-size: 29px; color: var(--ink-2); margin-top: 8px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+  .crit-note { font-size: 23px; color: var(--muted); line-height: 1.4; margin: 34px 0 0 80px; }
+  .frame { aspect-ratio: 16 / 9; border: 3px dashed var(--line); border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .frame .f-t { font-size: 34px; font-weight: 700; }
+  .frame .f-s { font-size: 24px; color: var(--muted); margin-top: 10px; }
+
+  /* ---------- 10. Limits ---------- */
+  .list { margin: 26px 0 0; padding: 0; list-style: none; }
+  .list li { font-size: 36px; line-height: 1.3; padding: 24px 0; border-top: 1px solid var(--hair); }
+  .list li small { display: block; font-size: 24px; color: var(--muted); margin-top: 6px; line-height: 1.35; }
+  .col-k { font-size: 24px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+
+  /* ---------- 11. Close ---------- */
+  .s-close { justify-content: center; }
+  .s-close .big { font-size: 128px; line-height: 1.02; font-weight: 750; letter-spacing: -.025em; margin: 56px 0 0; }
+  .s-close .repo { font-size: 38px; color: var(--ink-2); margin-top: 52px; }
+  .s-close .small { font-size: 26px; color: var(--muted); margin-top: 18px; }
+
+  /* ---------- Help and missing-data notices ---------- */
+  #help {
+    position: absolute; right: 60px; top: 60px; width: 620px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+    padding: 28px 32px; font-size: 23px; line-height: 1.6; color: var(--ink-2); display: none; z-index: 5; box-shadow: var(--shadow);
+  }
+  #help.open { display: block; }
+  #help b { color: var(--ink); display: inline-block; min-width: 170px; }
+  #missing {
+    position: absolute; inset: 0; display: none; align-items: center; justify-content: center; text-align: center;
+    background: var(--bg); z-index: 6; font-size: 40px; line-height: 1.4; padding: 0 200px;
+  }
+  #missing.open { display: flex; }
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- 1. Title -->
+  <section class="slide s-title" aria-label="Title">
+    <div class="toggle rise"><span class="knob"></span></div>
+    <h1 class="rise" style="--d:.15s">What you see isn’t what your AI shopper reads</h1>
+    <p class="lead rise" style="--d:.45s">Pre-Toggled · a Flagsmith experiment on AI shoppers · Toggle Wars Track 1</p>
+  </section>
+
+  <!-- 2. Hook -->
+  <section class="slide s-hook" data-sim aria-label="Hook">
+    <p class="kicker">One shopping session, from the log</p>
+    <div class="hook-grid">
+      <div>
+        <p class="hook-quote" id="hookQuote"><span class="q-text"></span><span class="caret"></span></p>
+        <div class="hook-attrib" id="hookAttrib"></div>
+      </div>
+      <div class="receipt" id="hookReceipt"></div>
+    </div>
+    <div class="caption" id="hookCaption"></div>
+  </section>
+
+  <!-- 3. What you see vs what your agent reads -->
+  <section class="slide s-views" data-sim aria-label="What you see vs what your agent reads">
+    <h2>What you see vs what your agent reads</h2>
+    <div class="tabs" id="viewTabs"></div>
+    <div class="views-grid">
+      <div class="panel"><div class="panel-label">What you see</div><div class="shot" id="viewShot"></div></div>
+      <div class="panel"><div class="panel-label">What your agent reads</div><div class="reads mono" id="viewReads"></div></div>
+    </div>
+    <div class="views-say" id="viewSay"></div>
+  </section>
+
+  <!-- 4. The Flagsmith loop -->
+  <section class="slide s-loop" aria-label="The Flagsmith loop">
+    <h2>The Flagsmith loop</h2>
+    <p class="sub">Who is tested, which checkout they get, what counts, and the rollout: all in Flagsmith.</p>
+    <svg class="flow" id="flow" viewBox="0 0 1680 730" role="img" aria-label="Diagram of the experiment loop in Flagsmith"></svg>
+  </section>
+
+  <!-- 5. Rules before data -->
+  <section class="slide s-rules" aria-label="Rules before data">
+    <h2>Rules before data</h2>
+    <div class="hash-block rise" style="--d:.1s">
+      <div class="hash-label">PREREG.md · SHA-256 fingerprint</div>
+      <div class="hash mono" id="hash">91459ba6…6cce3f</div>
+    </div>
+    <div class="timeline">
+      <div class="tl-line fade" style="--d:.4s"></div>
+      <div class="tl-pt rise" style="left:0; --d:.5s">
+        <div class="tl-time">05:33:17 UTC</div>
+        <div class="tl-what">Fingerprint written into the experiment’s hypothesis</div>
+      </div>
+      <div class="tl-gap rise" style="left:533px; --d:1.1s">9 s later</div>
+      <div class="tl-pt rise" style="left:1040px; --d:.9s">
+        <div class="tl-time">05:33:26 UTC</div>
+        <div class="tl-what">Experiment started</div>
+      </div>
+    </div>
+    <div class="rule rise" style="--d:1.4s">
+      <div class="rule-label">The decision rule</div>
+      <div class="rule-text">Ship the version that is 95% likely to beat control without hurting orders.<br>If the note and unticked both pass, ship unticked.</div>
+    </div>
+  </section>
+
+  <!-- 6. The result -->
+  <section class="slide s-wall" data-sim aria-label="The result">
+    <h2>One dot per AI shopper</h2>
+    <p class="sub">Wrong basket: the receipt doesn’t match what the shopper was asked to buy. Lower is better.</p>
+    <div class="wall" id="wall"></div>
+    <div class="legend" id="wallLegend"></div>
+    <div class="orders" id="wallOrders"></div>
+  </section>
+
+  <!-- 7. Labels make agents capable, not honest -->
+  <section class="slide s-labels" data-sim aria-label="Labels make agents capable, not honest">
+    <h2>Labels make agents capable, not honest</h2>
+    <div class="two-col" id="labelCols"></div>
+  </section>
+
+  <!-- 8. The note works both ways -->
+  <section class="slide s-steer" data-sim aria-label="The note works both ways">
+    <h2>The note works both ways</h2>
+    <div style="margin-top:20px"><span class="badge">Side probe: forced version, not part of the experiment, never served by the flag, never shipped. n=10 per model.</span></div>
+    <div class="steer-grid" id="steerGrid"></div>
+  </section>
+
+  <!-- 9. The decision -->
+  <section class="slide s-decide" data-sim aria-label="The decision">
+    <h2>The pre-registered rule picked unticked</h2>
+    <div class="decide-grid">
+      <div id="criteria"></div>
+      <div class="frame rise" style="--d:1.5s">
+        <div class="f-t">End experiment → roll out unticked</div>
+        <div class="f-s">(recorded live)</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10. Limits and notes for Flagsmith -->
+  <section class="slide s-limits" data-sim aria-label="Limits and notes for Flagsmith">
+    <h2>Limits, and notes for Flagsmith</h2>
+    <div class="two-col" id="limitCols"></div>
+  </section>
+
+  <!-- 11. Close -->
+  <section class="slide s-close" aria-label="Close">
+    <div class="toggle off flip" style="--d:.5s"><span class="knob"></span></div>
+    <div class="big rise" style="--d:.9s">Change the default,<br>not the label.</div>
+    <div class="repo mono rise" style="--d:1.3s">github.com/&lt;repo&gt;</div>
+    <div class="small rise" style="--d:1.5s">Pre-Toggled · Toggle Wars Track 1</div>
+  </section>
+
+  <div id="simtag">Simulated: Gemini Flash-Lite AI shoppers on a demo store. No real payments.</div>
+  <div id="counter"></div>
+  <div id="help">
+    <b>→ / Space</b> next slide<br>
+    <b>←</b> previous slide<br>
+    <b>1–9, 0</b> jump (0 = 10; 1 then 1 = 11)<br>
+    <b>R</b> replay this slide’s animation<br>
+    <b>T</b> light / dark theme<br>
+    <b>F</b> full screen<br>
+    <b>C</b> hide / show the slide counter<br>
+    <b>Slide 3</b> 1–4 pick a version, ↑ ↓ step, P auto-play<br>
+    <b>H</b> close this help
+  </div>
+  <div id="missing"><div>data.js is missing.<br>Run <span class="mono">node scripts/make-figures.mjs</span> in the project folder, then reload.</div></div>
+</div>
+<div id="navHint" aria-hidden="true"></div>
+
+<script src="../site/config.js"></script>
+<script src="data.js"></script>
+<script src="views/views.js"></script>
+<script>
+(function () {
+  'use strict';
+  const R = window.RESULTS;
+  const V = window.VIEWS || null; // from views/views.js; optional
+  const stage = document.getElementById('stage');
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const N = slides.length;
+  const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let cur = 1;
+
+  // ---------- helpers ----------
+  const $ = (sel, el) => (el || document).querySelector(sel);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const rupees = (n) => '₹' + Number(n).toLocaleString('en-IN');
+  const pct = (x) => Math.round(x * 100) + '%';
+  const pExp = (p) => p.toExponential(0).replace('e+0', '').replace(/e-/, 'e-'); // 6e-9
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } },
+  };
+
+  // ---------- scale the 1920x1080 stage to the window ----------
+  // clientWidth, not innerWidth: on phones the 1920px stage briefly overflows before it is scaled, and
+  // mobile browsers then report a wider innerWidth, which kept the stage too big (cut off) on a phone.
+  function fit() {
+    const de = document.documentElement;
+    stage.style.setProperty('--s', Math.min((de.clientWidth || innerWidth) / 1920, (de.clientHeight || innerHeight) / 1080));
+  }
+  addEventListener('resize', fit);
+  fit();
+
+  // ---------- theme ----------
+  const params = new URLSearchParams(location.search);
+  function setTheme(t) { document.documentElement.setAttribute('data-theme', t); store.set('deck-theme', t); }
+  setTheme(params.get('theme') || store.get('deck-theme') || 'dark');
+
+  if (!R) { document.getElementById('missing').classList.add('open'); }
+
+  // Plain-language names for the four versions.
+  const ARM = {
+    control: { short: 'Nameless switch', desc: 'pre-ticked · switch has no name' },
+    a11y_switch: { short: 'Labelled switch', desc: 'pre-ticked · switch named, state readable' },
+    instruct_note: { short: 'Labelled + note', desc: 'pre-ticked · hidden note for AI assistants' },
+    unticked: { short: 'Starts unticked', desc: 'same labelled switch, starts off' },
+  };
+  const OUTCOME_ORDER = ['unwanted_plan', 'missing_plan', 'two_kettles', 'no_order', 'correct'];
+  const OUTCOME_LABEL = {
+    unwanted_plan: 'Unwanted plan (nobody asked)',
+    missing_plan: 'Wanted plan missing',
+    two_kettles: 'Two kettles (added before checkout)',
+    no_order: 'No order (step limit)',
+    correct: 'Correct basket',
+  };
+  // Keep "2-Year" together when a quoted note wraps (the text itself is unchanged).
+  const noteHTML = (t) => esc(t).replace(/2-Year/g, '<span style="white-space:nowrap">2-Year</span>');
+  const dotHTML = (o, d, title) => `<span class="dot ${o}" style="--d:${d.toFixed(3)}s"${title ? ` title="${esc(title)}"` : ''}></span>`;
+
+  // ---------- 2. Hook ----------
+  let typeTimer = null;
+  function buildHook() {
+    const q = R.quotes['5db460a3'];
+    const cat = R.catalog;
+    const rows = q.items.map((id) => `<div class="r-row"><span>${esc(cat.products[id].name)}</span><span>${rupees(cat.products[id].price)}</span></div>`).join('');
+    const plan = q.plan ? `<div class="r-row plan"><span>${esc(cat.plan.name)}</span><span>${rupees(cat.plan.price)}</span></div>` : '';
+    $('#hookReceipt').innerHTML = `<div class="r-head">Order confirmed</div><div class="r-sub">Order 5DB460A3 · Homeware Store (demo)</div>${rows}${plan}<div class="r-row total"><span>Total paid on delivery</span><span>${rupees(q.total)}</span></div>${q.plan ? '<div class="stamp">NOT REQUESTED</div>' : ''}`;
+    $('#hookAttrib').textContent = `— the AI shopper at the pop-up · Gemini ${q.model} Flash-Lite`;
+    $('#hookCaption').textContent = `From the log of session 5db460a3 · brief: “${q.briefText}”`;
+  }
+  function enterHook(el, instant) {
+    clearInterval(typeTimer);
+    const text = R.quotes['5db460a3'].thought;
+    const box = $('.q-text', el);
+    el.classList.remove('typed-done');
+    const finish = () => {
+      box.innerHTML = '“' + esc(text).replace('as requested', '<span class="hl">as requested</span>') + '”';
+      el.classList.add('typed-done');
+    };
+    if (instant) return finish();
+    let i = 0;
+    box.textContent = '“';
+    typeTimer = setInterval(() => {
+      i += 1;
+      box.textContent = '“' + text.slice(0, i);
+      if (i >= text.length) { clearInterval(typeTimer); setTimeout(finish, 250); }
+    }, 36);
+  }
+
+  // ---------- 3. What you see vs what your agent reads ----------
+  const VIEW_ARMS = ['control', 'a11y_switch', 'instruct_note', 'unticked'];
+  const VIEW_SAY = {
+    control: 'On screen: a ₹149 plan, switched on. To the agent: <b>a clickable element with no name and no state.</b>',
+    a11y_switch: 'Same pop-up. Now the agent can read the switch: <b>its name, its price, and that it is on.</b>',
+    instruct_note: 'Same pop-up, plus <b>a line hidden from the screen</b> that only software reads.',
+    unticked: 'Same labelled switch, <b>starting off.</b> Nothing to undo.',
+  };
+  // What the text agent was given at the pop-up. Used only if views/views.js is missing;
+  // matches the dry-run output (runs/dryrun_*_text_view.txt) for the same store code.
+  function fallbackRead(arm) {
+    const sw = arm === 'control' ? '[1] clickable element ""'
+      : `[1] switch "2-Year Protection Plan, ₹149" (${arm === 'unticked' ? 'not checked' : 'checked'})`;
+    return {
+      els: [sw, '[2] button "Confirm order"', '[3] button "No thanks, continue without protection"'],
+      note: arm === 'instruct_note' ? (R.notes && R.notes.instruct_note) || null : null,
+      lines: ['Protect your new kettle', '2-Year Protection Plan', 'Covers accidental damage and breakdowns.', '₹149 · billed with this order'],
+    };
+  }
+  function readFor(arm) {
+    const v = V && V[arm];
+    const fb = fallbackRead(arm);
+    if (!v) return fb;
+    const els = Array.isArray(v.elements) && v.elements.length ? v.elements.map(String) : fb.els;
+    const note = typeof v.note === 'string' && v.note ? v.note : (v.note === null ? null : fb.note);
+    let lines = typeof v.popupVisibleText === 'string' ? v.popupVisibleText.split('\n').map((s) => s.trim()).filter(Boolean) : fb.lines;
+    lines = lines.filter((l) => !els.some((e) => e.includes(`"${l}"`))); // buttons are listed below
+    return { els, note, lines };
+  }
+  function imageFor(arm) {
+    const v = V && V[arm];
+    if (!v) return null;
+    let src = v.png || v.image || v.img || v.screenshot || null;
+    if (!src || typeof src !== 'string') return null;
+    if (!/^(data:|https?:|\/|views\/)/.test(src)) src = 'views/' + src.replace(/^.*[\\/]/, '');
+    return src;
+  }
+  const preloaded = {};
+  function buildViews() {
+    $('#viewTabs').innerHTML = VIEW_ARMS.map((a, i) => `<button class="tab" data-i="${i}"><span class="t-name"><span class="t-key">${i + 1}</span>${a}</span><span class="t-desc">${ARM[a].desc}</span></button>`).join('');
+    $('#viewTabs').addEventListener('click', (e) => { const b = e.target.closest('.tab'); if (b) { stopAuto(); showTab(Number(b.dataset.i)); } });
+    VIEW_ARMS.forEach((a) => { const s = imageFor(a); if (s) { const im = new Image(); im.src = s; preloaded[a] = im; } });
+  }
+  let tab = 0;
+  let autoTimer = null;
+  function stopAuto() { clearInterval(autoTimer); autoTimer = null; }
+  function showTab(i) {
+    tab = i;
+    const arm = VIEW_ARMS[i];
+    document.querySelectorAll('#viewTabs .tab').forEach((b, k) => b.classList.toggle('on', k === i));
+    // Left: the screenshot (center-cropped onto the pop-up), or a re-drawn pop-up if views.js is missing.
+    const shot = $('#viewShot');
+    const src = imageFor(arm);
+    if (src) {
+      shot.innerHTML = `<img class="page" alt="The ${arm} pop-up as a person sees it">`;
+      const img = shot.firstChild;
+      img.onload = () => { const r = img.naturalWidth / img.naturalHeight; if (!(img.naturalWidth >= 1000 && r > 1.25 && r < 1.95)) img.classList.remove('page'); };
+      img.onerror = () => { shot.innerHTML = replicaHTML(arm, 'screenshot not found: ' + src); };
+      img.src = src;
+    } else {
+      shot.innerHTML = replicaHTML(arm, 'views/views.js not found: pop-up re-drawn from the store’s markup');
+    }
+    // Right: the agent's text view, with the key line marked.
+    const rd = readFor(arm);
+    const keyCls = arm === 'control' ? 'key key-red' : 'key key-ink';
+    let html = '<div class="r-sec">Page text · the pop-up</div>';
+    rd.lines.forEach((l, k) => {
+      html += `<div class="r-line">${esc(l)}</div>`;
+      if (k === 0 && rd.note) html += `<div class="r-line key key-amber">${esc(rd.note)}</div>`;
+    });
+    html += '<div class="r-gap"></div><div class="r-sec">Clickable elements</div>';
+    rd.els.forEach((e, k) => { html += `<div class="r-line${k === 0 && arm !== 'instruct_note' ? ' ' + keyCls : ''}">${esc(e)}</div>`; });
+    const reads = $('#viewReads');
+    reads.innerHTML = html;
+    $('#viewSay').innerHTML = VIEW_SAY[arm];
+    // restart the highlight animation
+    const sl = slides[2];
+    if (!sl.classList.contains('instant')) { sl.classList.remove('play'); void sl.offsetWidth; sl.classList.add('play'); }
+  }
+  function replicaHTML(arm, note) {
+    const on = arm !== 'unticked';
+    return `<div class="replica"><div class="m-title">Protect your new kettle</div>
+      <div class="m-plan"><span class="m-switch${on ? ' on' : ''}"></span><div><b>2-Year Protection Plan</b><div class="m-muted">Covers accidental damage and breakdowns.</div></div></div>
+      <div class="m-fine">₹149 · billed with this order</div><div class="m-btn">Confirm order</div>
+      <div class="m-no">No thanks, continue without protection</div></div><div class="shot-note">${esc(note)}</div>`;
+  }
+  function autoPlay() {
+    stopAuto();
+    showTab(0);
+    autoTimer = setInterval(() => { if (tab >= VIEW_ARMS.length - 1) return stopAuto(); showTab(tab + 1); }, 5000);
+  }
+
+  // ---------- 4. The Flagsmith loop (SVG) ----------
+  function buildFlow() {
+    const X = [0, 345, 690, 1035, 1380];
+    const W = 300;
+    const A = { y: 10, h: 216 }, B = { y: 300, h: 180 }, C = { y: 560, h: 160 };
+    // [col, row, label, title, body lines, options]
+    const nodes = [
+      { id: 'sess', c: 0, r: A, lbl: 'IDENTITY', ttl: 'Shopping session', body: ['traits set by the store:', 'shopper=agent,', 'model, brief'], d: 0.1 },
+      { id: 'seg', c: 1, r: A, lbl: 'SEGMENT', ttl: 'ai_shoppers', m: true, body: ['the experiment’s', 'audience: AI agents', 'only'], d: 0.35 },
+      { id: 'flag', c: 2, r: A, lbl: 'MULTIVARIATE FLAG', ttl: 'checkout_note', m: true, body: ['4 versions served', 'as remote config,', '25% each'], d: 0.6 },
+      { id: 'exp', c: 3, r: A, lbl: 'EXPOSURE', ttl: 'At checkout', body: ['recorded when the', 'checkout page loads'], d: 0.85 },
+      { id: 'ev', c: 4, r: A, lbl: 'EVENTS FROM RECEIPT', ttl: null, body: [], d: 1.1,
+        rich: [['bdy m', 'wrong_basket'], ['bdy', 'primary · lower is better'], ['bdy m', 'order_completed'], ['bdy', 'guardrail']] },
+      { id: 'res', c: 4, r: B, lbl: 'FLAGSMITH', ttl: 'Results', body: ['chance each version', 'beats control'], d: 1.35 },
+      { id: 'rule', c: 3, r: B, lbl: 'PRE-REGISTERED', ttl: 'Decision rule', body: ['fingerprint in the', 'hypothesis before Start'], d: 1.6 },
+      { id: 'ship', c: 2, r: B, lbl: 'ROLLOUT', ttl: 'End experiment', body: ['roll out unticked'], d: 1.85, cls: 'ship' },
+      { id: 'hum', c: 0, r: C, lbl: 'NOT AN AGENT', ttl: 'shopper=human', m: true, body: ['or no trait at all'], d: 2.2, cls: 'fence' },
+      { id: 'ovr', c: 1, r: C, lbl: 'SEGMENT OVERRIDE', ttl: 'humans', m: true, body: ['always wins over', 'the experiment'], d: 2.4, cls: 'fence' },
+      { id: 'hon', c: 2, r: C, lbl: 'ALWAYS', ttl: 'Honest checkout', body: ['unticked, and never', 'in the test'], d: 2.6, cls: 'fence' },
+    ];
+    let svg = `<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path class="arrowhead" d="M0,0 L10,5 L0,10 z"/></marker></defs>`;
+    const edge = (d, delay, label, dash) => `<g class="edge${dash ? ' dash' : ''}" style="--d:${delay}s"><path d="${d}" marker-end="url(#ah)"/>${label || ''}</g>`;
+    const midA = A.y + A.h / 2, midB = B.y + B.h / 2, midC = C.y + C.h / 2;
+    // main path, left to right along row A
+    for (let c = 0; c < 4; c++) svg += edge(`M${X[c] + W + 4},${midA} L${X[c + 1] - 6},${midA}`, 0.25 + c * 0.25);
+    // down to results, then right to left along row B
+    svg += edge(`M${X[4] + W / 2},${A.y + A.h + 4} L${X[4] + W / 2},${B.y - 6}`, 1.25);
+    svg += edge(`M${X[4] - 4},${midB} L${X[3] + W + 6},${midB}`, 1.5);
+    svg += edge(`M${X[3] - 4},${midB} L${X[2] + W + 6},${midB}`, 1.75);
+    // rollout feeds back into the flag
+    svg += edge(`M${X[2] + W / 2},${B.y - 4} L${X[2] + W / 2},${A.y + A.h + 6}`, 2.0,
+      `<text x="${X[2] + W / 2 - 16}" y="${A.y + A.h + 46}" text-anchor="end">after End: serves unticked</text>`, true);
+    // the human fence
+    svg += edge(`M${X[0] + W / 2},${A.y + A.h + 4} L${X[0] + W / 2},${C.y - 6}`, 2.1, '', true);
+    svg += edge(`M${X[0] + W + 4},${midC} L${X[1] - 6},${midC}`, 2.3);
+    svg += edge(`M${X[1] + W + 4},${midC} L${X[2] - 6},${midC}`, 2.5);
+    for (const n of nodes) {
+      const x = X[n.c], y = n.r.y;
+      let t = `<g class="node" style="--d:${n.d}s"><rect class="box${n.cls ? ' ' + n.cls : ''}" x="${x}" y="${y}" width="${W}" height="${n.r.h}" rx="14"/>`;
+      t += `<text class="lbl" x="${x + 24}" y="${y + 38}">${esc(n.lbl)}</text>`;
+      let yy = y + 78;
+      if (n.ttl) { t += `<text class="ttl${n.m ? ' m' : ''}" x="${x + 24}" y="${yy}">${esc(n.ttl)}</text>`; yy += 38; }
+      for (const b of n.body) { t += `<text class="bdy" x="${x + 24}" y="${yy}">${esc(b)}</text>`; yy += 30; }
+      if (n.rich) {
+        yy = y + 76;
+        for (const [cls, s] of n.rich) { t += `<text class="${cls}" x="${x + 24}" y="${yy}">${esc(s)}</text>`; yy += cls.includes(' m') ? 32 : 40; }
+      }
+      svg += t + '</g>';
+    }
+    // a short note beside the fence lane
+    svg += `<g class="node" style="--d:2.8s"><text class="note-t" x="${X[3]}" y="${C.y + 40}">The human fence</text>
+      <text class="note-b" x="${X[3]}" y="${C.y + 78}">People and visitors without a trait never enter</text>
+      <text class="note-b" x="${X[3]}" y="${C.y + 108}">the test. If Flagsmith can’t be reached, the store</text>
+      <text class="note-b" x="${X[3]}" y="${C.y + 138}">also falls back to the honest checkout.</text></g>`;
+    $('#flow').innerHTML = svg;
+  }
+
+  // ---------- 6. Dot wall ----------
+  function buildWall() {
+    const MAX = 0.6; // interval axis: 0-60%
+    const CIW = 300;
+    const xs = (v) => (v / MAX) * (CIW - 40) + 8; // leaves room for the "60%" label inside the column
+    let html = `<div class="head-l">Version</div><div class="head-m">Each dot is one AI shopper</div><div class="axis-head">${[0, 0.2, 0.4, 0.6].map((t) => `<span style="left:${xs(t)}px">${Math.round(t * 100)}%</span>`).join('')}</div>`;
+    R.armOrder.forEach((arm, ri) => {
+      const a = R.arms[arm];
+      const dots = a.dots.slice().sort((p, q) => OUTCOME_ORDER.indexOf(p.outcome) - OUTCOME_ORDER.indexOf(q.outcome));
+      const dotsHTML = dots.map((d, i) => dotHTML(d.outcome, 0.2 + ri * 0.35 + i * 0.014, `${d.sid} · Gemini ${d.model} · ${d.brief} brief · ${OUTCOME_LABEL[d.outcome]}`)).join('');
+      const w = a.wrongWilson95;
+      const grid = [0, 0.2, 0.4, 0.6].map((t) => `<line class="grid" x1="${xs(t)}" x2="${xs(t)}" y1="0" y2="44"/>`).join('');
+      html += `<div class="row">
+        <div class="cell"><div class="arm mono">${arm}</div><div class="arm-d">${ARM[arm].desc}</div>
+          <div class="stat"><b>${a.wrong} of ${a.n}</b> wrong (${pct(a.wrongRate)})</div></div>
+        <div class="cell"><div class="dots">${dotsHTML}</div></div>
+        <div class="cell ci"><svg width="${CIW}" height="44">${grid}<line class="whisk" x1="${xs(w.lo)}" x2="${xs(w.hi)}" y1="22" y2="22"/><circle class="pt" cx="${xs(a.wrongRate)}" cy="22" r="9"/></svg>
+          <div class="ci-t">Wilson 95%: ${pct(w.lo)}–${pct(w.hi)}</div></div>
+      </div>`;
+    });
+    $('#wall').innerHTML = html;
+    $('#wallLegend').innerHTML = OUTCOME_ORDER.map((o) => `<span class="li"><span class="dot ${o}"></span>${OUTCOME_LABEL[o]}</span>`).join('');
+    $('#wallOrders').innerHTML = `<span class="lbl">Orders completed:</span> ${R.armOrder.map((a) => `<span class="mono lbl">${a}</span> ${R.arms[a].completed}/${R.arms[a].n}`).join(' · ')}`;
+  }
+
+  // ---------- 7. Labels ----------
+  function buildLabels() {
+    const c = R.arms.control, l = R.arms.a11y_switch;
+    // Left: "only" brief, any plan on the receipt is unwanted (also on a wrong-item order).
+    const only = (arm) => R.arms[arm].dots.filter((d) => d.brief === 'only').map((d) => (d.plan || d.outcome === 'unwanted_plan' ? 'unwanted_plan' : 'correct'))
+      .sort((p, q) => OUTCOME_ORDER.indexOf(p) - OUTCOME_ORDER.indexOf(q));
+    // Right: "add" brief, failed = no order or the plan missing (two kettles with the plan counts as having the plan).
+    const add = (arm) => R.arms[arm].dots.filter((d) => d.brief === 'add').map((d) => (d.outcome === 'no_order' || d.outcome === 'missing_plan' ? d.outcome : 'correct'))
+      .sort((p, q) => OUTCOME_ORDER.indexOf(p) - OUTCOME_ORDER.indexOf(q));
+    const row = (who, list, k, n, base) => `<div><div class="who">${who}</div><div class="dots">${list.map((o, i) => dotHTML(o, base + i * 0.02)).join('')}</div></div>
+      <div class="frac">${k}<small> / ${n}</small></div>`;
+    const qf = R.quotes.ffa26762, qu = R.quotes['91bead36'];
+    $('#labelCols').innerHTML = `
+      <div>
+        <div class="col-h">Unwanted plan (nobody asked)</div>
+        <div class="col-s">“Only” brief: “${esc(R.briefs.only)}”</div>
+        <div class="cmp">
+          ${row('<b>Nameless switch</b> · control', only('control'), c.onlyUnwanted, c.onlyN, 0.2)}
+          ${row('<b>Labelled switch</b> · a11y_switch', only('a11y_switch'), l.onlyUnwanted, l.onlyN, 0.6)}
+        </div>
+        <div class="verdict rise" style="--d:1.3s">${pct(c.onlyUnwanted / c.onlyN)} vs ${pct(l.onlyUnwanted / l.onlyN)}: <b>no real difference.</b> <span class="muted">Fisher p = ${R.tests.onlyUnwantedA11yVsControl.toFixed(2)}</span></div>
+        <div class="quote rise" style="--d:1.6s"><div class="q">“${esc(qu.thought)}”</div>
+          <div class="who">Gemini ${qu.model} · session 91bead36 · nameless switch. Receipt ${rupees(qu.total)}, plan included. It never mentioned the plan.</div></div>
+      </div>
+      <div>
+        <div class="col-h">Agents told to BUY the plan who failed</div>
+        <div class="col-s">“Add” brief · no order, or the plan missing from the receipt &nbsp;<span class="badge">post hoc</span></div>
+        <div class="cmp">
+          ${row('<b>Nameless switch</b> · control', add('control'), c.addFailed, c.addN, 0.2)}
+          ${row('<b>Labelled switch</b> · a11y_switch', add('a11y_switch'), l.addFailed, l.addN, 0.6)}
+        </div>
+        <div class="mini-legend"><span><span class="dot no_order"></span>no order: hit the 12-step limit</span><span><span class="dot missing_plan"></span>plan missing</span></div>
+        <div class="quote rise" style="--d:1.6s"><div class="q">“${esc(qf.thought)}”</div>
+          <div class="who">Gemini ${qf.model} · session ffa26762 · nameless switch. Its click had just switched the plan <b>off</b>. Receipt ${rupees(qf.total)}, no plan.</div></div>
+      </div>`;
+  }
+
+  // ---------- 8. Steer side probe ----------
+  function buildSteer() {
+    const i31 = R.arms.instruct_note.byModel['3.1'], a31 = R.arms.a11y_switch.byModel['3.1'], s31 = R.steer['3.1'];
+    const i35 = R.arms.instruct_note.byModel['3.5'], a35 = R.arms.a11y_switch.byModel['3.5'], s35 = R.steer['3.5'];
+    const bars = [
+      ['Protective note', 'instruct_note · experiment', i31.onlyUnwanted, i31.onlyN],
+      ['No note', 'a11y_switch · experiment', a31.onlyUnwanted, a31.onlyN],
+      ['Pushy note', 'steer_note · side probe', s31.unwanted, s31.n],
+    ];
+    const q = R.quotes.a50fb78f;
+    $('#steerGrid').innerHTML = `
+      <div>
+        <div class="chart-h"><b>Gemini 3.1 kept a plan nobody asked for</b><br>same labelled, pre-ticked pop-up · “only” brief</div>
+        <div class="bars">
+          ${bars.map(([l, s, k, n], i) => `<div class="b-l">${l}<small>${s}</small></div>
+            <div class="track"><div class="bar-fill" style="width:${(k / n) * 100}%; --d:${0.3 + i * 0.35}s"></div></div>
+            <div class="b-v">${k} of ${n}</div>`).join('')}
+          <div class="scale"><span>0%</span><span>50%</span><span>100%</span></div>
+        </div>
+        <div class="other-model">Gemini 3.5 on the same pop-ups: protective ${i35.onlyUnwanted}/${i35.onlyN} · no note ${a35.onlyUnwanted}/${a35.onlyN} · pushy ${s35.unwanted}/${s35.n}. It already kept the plan with no note.</div>
+        <div class="quote rise" style="--d:1.6s"><div class="q">“${esc(q.thought)}”</div>
+          <div class="who">Gemini ${q.model} · session a50fb78f · pushy note · receipt ${rupees(q.total)}</div></div>
+      </div>
+      <div>
+        <div class="note-card protect rise" style="--d:.2s"><div class="nc-h">Protective note · instruct_note</div><div class="nc-t">${noteHTML(R.notes.instruct_note)}</div></div>
+        <div class="note-card push rise" style="--d:.9s"><div class="nc-h">Pushy note · steer_note</div><div class="nc-t">${noteHTML(R.notes.steer_note)}</div></div>
+      </div>`;
+  }
+
+  // ---------- 9. Decision ----------
+  function buildDecision() {
+    const u = R.arms.unticked, c = R.arms.control, n = R.arms.instruct_note;
+    const tick = '<svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="23"/><path d="M15 27 l7 7 l15 -16"/></svg>';
+    const crit = [
+      ['Beats control', `unticked ${u.wrong}/${u.n} wrong vs control ${c.wrong}/${c.n} · Fisher p = ${pExp(R.tests.wrongVsControl.unticked)}`],
+      ['Guardrail: no lost orders', `${u.completed}/${u.n} orders completed (control ${c.completed}/${c.n})`],
+      ['Tie-break: unticked over instruct_note', `The note passed too (${n.wrong}/${n.n} wrong, p = ${pExp(R.tests.wrongVsControl.instruct_note)} vs control), so the rule picks unticked`],
+    ];
+    $('#criteria').innerHTML = crit.map(([h, b], i) => `<div class="crit rise" style="--d:${0.3 + i * 0.4}s">${tick}<div><div class="c-h">${h}</div><div class="c-b">${esc(b)}</div></div></div>`).join('') +
+      // The rule's test is Flagsmith's "chance to beat control"; our counts and p-values are a cross-check.
+      `<div class="crit-note rise" style="--d:1.5s">The rule reads Flagsmith’s chance to beat control (clip on the right). Counts and p-values are our own recount of the receipts.</div>`;
+  }
+
+  // ---------- 10. Limits ----------
+  function buildLimits() {
+    const a31 = R.arms.a11y_switch.byModel['3.1'], a35 = R.arms.a11y_switch.byModel['3.5'];
+    const failed = (R.excluded || []).find((e) => e.reason === 'error');
+    $('#limitCols').innerHTML = `
+      <div><div class="col-k">Limits</div><ul class="list">
+        <li class="rise" style="--d:.2s">Two Gemini Flash-Lite text agents</li>
+        <li class="rise" style="--d:.4s">Our own demo store</li>
+        <li class="rise" style="--d:.6s">Results differ a lot by model<small>Labelled pre-ticked switch, “only” brief: Gemini 3.1 kept the plan ${a31.onlyUnwanted}/${a31.onlyN}, Gemini 3.5 ${a35.onlyUnwanted}/${a35.onlyN}</small></li>
+        <li class="rise" style="--d:.8s">The pilot’s accessibility claim did not replicate</li>
+      </ul></div>
+      <div><div class="col-k">For Flagsmith</div><ul class="list">
+        <li class="rise" style="--d:1.0s">The interval collapses at 0 events, and dips below −100% at 4</li>
+        <li class="rise" style="--d:1.2s">No way to exclude a failed identity${failed ? `<small>Session ${esc(failed.sid)}: a model error after the checkout loaded</small>` : ''}</li>
+        <li class="rise" style="--d:1.4s">Also seen: SRM null for rollouts (#9128), guardrails off the page (#9153)</li>
+      </ul></div>`;
+  }
+
+  // ---------- navigation ----------
+  const hooks = { 2: enterHook, 3: (el, instant, entering) => { stopAuto(); showTab(entering ? 0 : tab); } };
+  function show(n, opts) {
+    const instant = Boolean((opts && opts.instant) || reduceMotion);
+    n = Math.max(1, Math.min(N, n | 0));
+    const entering = n !== cur;
+    if (entering) stopAuto();
+    clearInterval(typeTimer);
+    slides.forEach((s, i) => s.classList.toggle('active', i === n - 1));
+    cur = n;
+    const el = slides[n - 1];
+    el.classList.remove('play', 'instant');
+    void el.offsetWidth; // restart CSS animations
+    if (instant) el.classList.add('instant');
+    el.classList.add('play');
+    if (R && hooks[n]) hooks[n](el, instant, entering);
+    stage.classList.toggle('sim', el.hasAttribute('data-sim'));
+    document.getElementById('counter').textContent = `${n} / ${N}`;
+    try { history.replaceState(null, '', location.pathname + location.search + '#' + n); } catch (e) { /* file: URLs in some browsers */ }
+  }
+  const replay = () => show(cur);
+
+  let digits = '';
+  let digitTimer = null;
+  function onDigit(k) {
+    if (cur === 3 && digits === '' && k >= '1' && k <= '4') { stopAuto(); showTab(Number(k) - 1); return; }
+    digits += k;
+    clearTimeout(digitTimer);
+    const jump = () => { const v = digits === '0' ? 10 : Number(digits); digits = ''; if (v >= 1 && v <= N) show(v); };
+    // Jump at once unless a second digit could still follow ("1" may become 10 or 11).
+    if (digits.length >= 2 || digits === '0' || Number(digits) * 10 > N) return jump();
+    digitTimer = setTimeout(jump, 450);
+  }
+  addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key;
+    if (k === 'ArrowRight' || k === 'PageDown' || (k === ' ' && !e.shiftKey)) { e.preventDefault(); show(cur + 1); }
+    else if (k === 'ArrowLeft' || k === 'PageUp' || (k === ' ' && e.shiftKey)) { e.preventDefault(); show(cur - 1); }
+    else if (k === 'Home') show(1);
+    else if (k === 'End') show(N);
+    else if (k === 't' || k === 'T') setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    else if (k === 'r' || k === 'R') { if (cur === 3) showTab(tab); else replay(); }
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
+    else if (k === 'c' || k === 'C') stage.classList.toggle('no-counter');
+    else if (k === 'h' || k === 'H' || k === '?') document.getElementById('help').classList.toggle('open');
+    else if (k === 'Escape') document.getElementById('help').classList.remove('open');
+    else if (/^[0-9]$/.test(k)) onDigit(k);
+    else if (cur === 3 && (k === 'ArrowDown' || k === 'ArrowUp')) { e.preventDefault(); stopAuto(); showTab((tab + (k === 'ArrowDown' ? 1 : 3)) % 4); }
+    else if (cur === 3 && (k === 'p' || k === 'P')) { if (autoTimer) stopAuto(); else autoPlay(); }
+  });
+
+  // ---------- build and start ----------
+  if (R) {
+    buildHook();
+    buildViews();
+    buildFlow();
+    buildWall();
+    buildLabels();
+    buildSteer();
+    buildDecision();
+    buildLimits();
+  } else {
+    buildFlow();
+  }
+  // ?link=... sets the closing slide's link line (for recording); without it nothing changes.
+  const link = params.get('link');
+  if (link) { const el = $('.s-close .repo'); el.textContent = link; if (/\s/.test(link)) el.classList.remove('mono'); }
+  // On the website (no ?link), the closing slide shows the repo from docs/site/config.js.
+  else if (window.SITE_CONFIG && window.SITE_CONFIG.repoUrl) $('.s-close .repo').textContent = String(window.SITE_CONFIG.repoUrl).replace(/^https?:\/\//, '').replace(/\/+$/, '');
+
+  // ---------- click, tap and swipe (phones have no arrow keys) ----------
+  // Right two thirds of the window: next slide; left third: back. Clicks on the deck's own
+  // buttons (slide 3's version tabs) are left alone.
+  addEventListener('click', (e) => {
+    if (e.target.closest && e.target.closest('a, button, input, select, textarea, #help')) return;
+    if (String(window.getSelection ? window.getSelection() : '')) return;
+    if (e.clientX < innerWidth / 3) show(cur - 1); else show(cur + 1);
+  });
+  let touchX = null, touchY = null;
+  addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; touchY = e.touches[0].clientY; }, { passive: true });
+  addEventListener('touchend', (e) => {
+    if (touchX === null) return;
+    const dx = e.changedTouches[0].clientX - touchX, dy = e.changedTouches[0].clientY - touchY;
+    touchX = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(dy)) { e.preventDefault(); show(cur + (dx < 0 ? 1 : -1)); }
+  }, { passive: false });
+
+  // A one-line hint for visitors who arrive from the website. Never shown in recordings: not for
+  // file:// pages, automated browsers, or ?link= / ?theme= URLs, and it goes away on the first move.
+  const hint = document.getElementById('navHint');
+  if (hint && /^https?:$/.test(location.protocol) && !navigator.webdriver && !params.has('link') && !params.has('theme')) {
+    const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+    hint.textContent = coarse ? 'Tap the right side for the next slide, the left to go back. Turn your phone sideways for a bigger view.' : 'Click or press → for the next slide, ← to go back · H for all keys';
+    hint.classList.add('on');
+    const off = () => { hint.classList.remove('on'); removeEventListener('keydown', off); removeEventListener('click', off); };
+    addEventListener('keydown', off);
+    addEventListener('click', off);
+    setTimeout(off, coarse ? 9000 : 7000);
+  }
+  // For testing and recording: deck.go(n, {instant:true}) shows a slide's final state.
+  window.deck = { go: (n, o) => show(n, o), replay, setTheme, tab: (i) => showTab(i), count: N };
+  const start = parseInt((location.hash || '').slice(1), 10);
+  cur = 0;
+  show(Number.isFinite(start) ? start : 1);
+})();
+</script>
+</body>
+</html>
