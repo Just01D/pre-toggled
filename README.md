@@ -96,7 +96,7 @@ Each run of 120 sessions takes 2.5–3.5 hours on the free tier. End the experim
 - **Real:** the Gemini calls, the browser, the self-hosted Flagsmith (flags, identities, events, results, End), and the receipts. Outcomes come from receipts, never from what an agent says.
 - **Simulated:** the shoppers are AI agents, and the store, products and address are made up.
 - **Scope:** two small Gemini models on one demo store, and results differ a lot by model.
-- **Everything else** is in [docs/DETAILS.md](docs/DETAILS.md): full results by model and brief, Flagsmith's numbers, the timeline, every deviation from the plan, prior art, and notes for the Flagsmith team.
+- **Everything else** is in [docs/DETAILS.md](docs/DETAILS.md): full results by model and brief, Flagsmith's numbers and the decision, the key sessions, the steer side probe, and notes for the Flagsmith team.
 
 MIT licence · built for Toggle Wars (WeMakeDevs × Flagsmith)
 
