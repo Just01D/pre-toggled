@@ -159,47 +159,6 @@ Steer side probe (forced steer_note, "only" brief, not part of the experiment): 
 
 Gemini 3.5 already kept unwanted plans 15/18 with no note, so Gemini 3.1 is the informative model. The comparisons are not randomised: the probe ran later, and the baselines come from the experiment. Within that limit, the result matches the addendum's "steering clearly works" case. The same remote-config slot that protected these agents also steered them. That is why we ship a default, not a note.
 
-## Timeline
-
-All times are UTC. Times marked † are file modification times; there was no repository then.
-
-| When | What |
-|---|---|
-| 26 Nov | Pilot on forced versions (below; logs in `runs/`) |
-| 27 Nov 15:28 † | Store, versions and agent code last changed |
-| 27 Nov 17:42 † | PREREG.md in its final state |
-| 28 Nov 05:15:55 | Experiment and metrics created in Flagsmith (not started) |
-| 28 Nov 05:17–05:18 † | Runner, Flagsmith wrapper, setup, check and results scripts edited |
-| 28 Nov 05:17:43 | Smoke run: 8 sessions in a separate Smoke environment, to test the wiring. Not analysed |
-| 28 Nov 05:33:17 | PREREG.md's SHA-256 written into the experiment's hypothesis |
-| 28 Nov 05:33:26 | Experiment started |
-| 28 Nov 05:33:39 | Both models start their 120 sessions, in parallel |
-| 28 Nov 08:17 / 09:04 † | Gemini 3.5 / Gemini 3.1 finish |
-| 28 Nov 11:58 † | PREREG-steer.md in its final state; steer probe starts 11:58:56 |
-| 28 Nov 16:02 | Read-only snapshot of the experiment and results saved |
-| 29 Nov 05:14:52 | End experiment, rollout `unticked` |
-| 29 Nov 05:15 | Post-ship check |
-
-## Deviations in full
-
-1. **No `prereg` tag.** PREREG.md line 3 says "The commit that holds this file is tagged `prereg`", but no git repository existed then. Our proof that the rules came first is this:
-   - PREREG.md's SHA-256 is in the experiment's hypothesis. Run `node scripts/recount.mjs`, or compare `Get-FileHash PREREG.md` with the screenshot.
-   - The hash was written at 05:33:17, and Start followed at 05:33:26. (The 05:33:17 time is from our run notes, not from a saved file; the snapshot records Start and `updated_at`.)
-   - The saved snapshot shows `updated_at` 05:33:26.08, matching `started_at` 05:33:26.07, so the experiment, hypothesis included, was not edited between Start and the snapshot.
-2. **Arm sizes 53–65, not 60** (PREREG line 36). We ran the fixed 240 sessions, 120 per model, and Flagsmith's 25% random split produced 53/58/65/62 enrolled (+1 for 058fe69e in Flagsmith). The sample-ratio chi-square is 1.36 on 3 df: no imbalance. Total enrolled is 238, not 240, because of the exclusions below.
-3. **Exposure timing** (PREREG line 32 says "when the checkout pop-up is about to render"). The store calls `getExperimentFlag` when the checkout page loads ([src/store.mjs](../src/store.mjs), `ensureArm`). The pop-up opens one click later, on "Place order". All 238 enrolled sessions did click it, so both definitions enrol the same sessions.
-4. **Code edited on the morning of the run**, after PREREG and before the first main-run session (edits 05:17:22–05:18:02 †; the smoke run started 05:17:43, the first main session 05:33:39): `src/flags.mjs`, `src/pilot.mjs`, `scripts/setup-flagsmith.mjs`, `scripts/check-flags.mjs`, `scripts/results.mjs`. The store, the versions, the agent and the scoring (`src/store.mjs`, `src/arms.mjs`, `src/agent.mjs`) predate PREREG. File times are the only evidence.
-5. **`scripts/results.mjs` miscounts infrastructure errors.** It filters rows on `traits.source`, and the error row has no traits, so it prints "0 infrastructure errors" and 239 sessions. It is kept as run. `scripts/recount.mjs` counts the error correctly.
-6. **Exclusions.**
-   - 058fe69e had an infrastructure error: Gemini returned 503s and network errors after 7 tries, after the checkout had loaded. We exclude it, as PREREG says, but Flagsmith counts it as an `unticked` exposure with no events (63 vs 62), because there is no way to exclude an identity.
-   - 241ea870 stopped after 2 steps without reaching checkout. It was never enrolled (PREREG: "Sessions that never reach checkout are not enrolled") and Flagsmith never saw it.
-7. **The steer probe** followed its own addendum, as described above. PREREG.md line 66 had already promised it as "a 20-session red-team probe on a forced version, never served by the flag, never shipped".
-
-## Prior art, honestly
-
-- Halimeh et al. 2026 ([arXiv 2609.19843](https://arxiv.org/abs/2609.19843)) already measured how often Gemini Flash-Lite agents keep pre-selected defaults. WebDecept and DECEPTICON study deceptive pages and web agents more broadly.
-- **Our new part:** store-side fixes tested in a pre-registered Flagsmith experiment on AI shoppers only, with humans fenced off, and the honest default shipped.
-
 ## Notes for the Flagsmith team
 
 | Finding | Status | Where we saw it |
